@@ -1181,28 +1181,20 @@ class Session(Core):
 	def relay_status(clock, monitors, transfers, link, elapse=elapse_monitors):
 		transfers.append((elapse, (list(monitors), clock())))
 
-	@comethod('session', 'ineffective')
-	def s_operation_not_found(self):
+	@instruction
+	def ineffective(self):
 		pass
 
-	@comethod('session', 'terminal/focus/gained')
-	def s_application_focused(self):
-		pass
-
-	@comethod('session', 'terminal/focus/lost')
-	def s_application_switched(self):
-		pass
-
-	@comethod('session', 'close')
-	def close_session(self):
+	@instruction
+	def close(self):
 		raise SystemExit(0)
 
-	@comethod('session', 'save')
-	def save_session_snapshot(self):
+	@instruction
+	def save(self):
 		self.store()
 
-	@comethod('session', 'reset')
-	def load_session_snapshot(self):
+	@instruction
+	def reset(self):
 		self.load()
 
 	@comethod('resource', 'close')
@@ -1230,6 +1222,14 @@ class Session(Core):
 		self.chresource(frame, resource.origin.ref_path@(path.strip()))
 		self.keyboard.set('control')
 		frame.refocus()
+
+	@conceptual
+	def screen_focus_acquired(self):
+		pass
+
+	@conceptual
+	def screen_focus_lost(self):
+		pass
 
 	@conceptual
 	def screen_resize(self):
@@ -1324,8 +1324,8 @@ class Session(Core):
 		v = focus['view']
 		return f.status_modifiers((f.vertical, f.division), v)
 
-	@comethod('session', 'maintenance')
-	def s_maintenance(self):
+	@instruction
+	def maintenance(self):
 		import sys
 		def countshared(counted, ob, *, id=id, getsizeof=sys.getsizeof):
 			# Track using the id so that unhashable objects may be tracked,
@@ -1381,8 +1381,8 @@ class Session(Core):
 		self.log(f"{rl_delta:+9.1f}KB: Locations")
 		self.log(f"{pg_delta:+9.1f}KB: Prompts")
 
-	@comethod('session', 'trace/instructions')
-	def s_toggle_trace(self):
+	@instruction
+	def trace_instructions(self):
 		if self.trace is self.discard:
 			del self.trace
 			self.log("Instruction tracing enabled.")
