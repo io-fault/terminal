@@ -409,21 +409,21 @@ class Refraction(CellMatrix):
 
 		self.annotation = annotation
 
-	@comethod('annotation', 'interrupt')
-	def a_interrupt(self):
+	@conceptual
+	def annotation_interrupt(self):
 		if self.annotation is None:
 			return
 
 		self.annotation.close()
 		self.annotation = None
 
-	@comethod('annotation', 'select/next')
-	def a_select_next(self, quantity):
+	@conceptual
+	def annotation_select_next(self, quantity):
 		if self.annotation is not None:
 			self.annotation.rotate(quantity)
 
-	@comethod('annotation', 'select/previous')
-	def a_select_previous(self, quantity):
+	@conceptual
+	def annotation_select_previous(self, quantity):
 		if self.annotation is not None:
 			self.annotation.rotate(-quantity)
 
