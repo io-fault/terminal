@@ -1390,21 +1390,6 @@ class Session(Core):
 			self.trace = self.discard
 			self.log("Instruction tracing disabled.")
 
-	@comethod('elements', 'select')
-	def c_transmit_selected(self):
-		rf = self.focus.focus.focus
-		codec = rf.forms.lf_codec
-		lform = rf.forms.lf_lines
-
-		if rf.focus[0].magnitude > 0:
-			# Vertical Range
-			ilines = lform.sequence((ln.ln_level, ln.ln_content) for ln in rf.vertical_selection_text())
-		else:
-			ilines = [rf.horizontal_selection_text()]
-
-		ibytes = codec.sequence(ilines)
-		self.device.transmit(b''.join(ibytes))
-
 restricted = {
 	'--trace-instructions': ('set-add', 'instructions', 'traces'),
 }

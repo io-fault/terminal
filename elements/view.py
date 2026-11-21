@@ -734,6 +734,24 @@ class Refraction(CellMatrix):
 
 		return self.replace(self.select_line, text, index=quantity)
 
+	@comethod('elements', 'select')
+	@instruction
+	def cursor_transmit_selected(self, device):
+		codec = self.forms.lf_codec
+		lform = self.forms.lf_lines
+
+		if self.focus[0].magnitude > 0:
+			# Vertical Range
+			ilines = lform.sequence(
+				(ln.ln_level, ln.ln_content)
+				for ln in self.vertical_selection_text()
+			)
+		else:
+			ilines = [self.horizontal_selection_text()]
+
+		ibytes = codec.sequence(ilines)
+		device.transmit(b''.join(ibytes))
+
 	def field_areas(self, element):
 		"""
 		# Get the slices of the structured &element.
