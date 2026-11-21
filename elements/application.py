@@ -863,11 +863,6 @@ class Session(Core):
 			f.write(session_str)
 		return self.origin
 
-	def chresource(self, frame, path):
-		dpath = (frame.vertical, frame.division)
-		div = self.divide(path)
-		return frame.attach(dpath, div.content)
-
 	def error(self, context, exception):
 		"""
 		# Log the &exception.
