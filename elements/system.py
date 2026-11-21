@@ -197,7 +197,7 @@ class Display(IO):
 			del self.state[:self.screen_size]
 			self.screen_size = None
 
-			self.target.v_integrate_display_delta(sa, cells)
+			self.target.integrate_display_delta(sa, cells)
 
 	def final(self, error=None):
 		self.target.display_closed()

@@ -220,8 +220,7 @@ class Reflection(CellMatrix):
 			co, 0, -1, self.area.span,
 		)
 
-	@comethod('view', 'dispatch/device/status')
-	def v_dispatch_device_status(self, device):
+	def dispatch_device_status(self, device):
 		event_text = device.transfer_text()
 		device.controls_translate_cursor(self.area)
 		self.queue.append(device.controls_snapshot())
@@ -235,8 +234,7 @@ class Reflection(CellMatrix):
 
 		self.transmit_events()
 
-	@comethod('view', 'integrate/display/delta')
-	def v_integrate_display_delta(self, area, delta):
+	def integrate_display_delta(self, area, delta):
 		# Currently, OOB writes can occur during resize as cursor restoration
 		# is enqueued prior to resize propagating
 		if area.top_offset >= self.area.lines:
@@ -300,15 +298,15 @@ class Reflection(CellMatrix):
 	def v_update(self, vc):
 		return ()
 
-	@comethod('reflection', 'transition/relay')
-	def r_transition_relay(self):
+	@instruction
+	def transition_relay(self):
 		# Only one level.
 		self.keyboard.set('relay')
 
 	@comethod('reflection', 'transition/control')
-	def r_transition_control(self, device):
+	def transition_control(self, device):
 		# Escape all levels.
-		self.v_dispatch_device_status(device)
+		self.dispatch_device_status(device)
 		self.keyboard.set('control')
 
 class Refraction(CellMatrix):
