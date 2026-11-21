@@ -978,7 +978,8 @@ class Session(Core):
 
 		args = ga(method).args
 		for x in range(1, len(args)):
-			yield selectors[args[x]]
+			if args[x] in selectors:
+				yield selectors[args[x]]
 	del airs
 
 	@classmethod
