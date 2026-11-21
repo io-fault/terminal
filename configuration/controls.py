@@ -127,8 +127,8 @@ for mode in (control, insert):
 	a((']', km_location, km_control), 'resource/switch/revision/next')
 
 	# Frame control.
-	a(('[', km_shift, km_system), 'screen/previous/frame')
-	a((']', km_shift, km_system), 'screen/next/frame')
+	a(('[', km_shift, km_system), 'screen/switch/frame/previous')
+	a((']', km_shift, km_system), 'screen/switch/frame/next')
 	a(('n', km_shift, km_system), 'screen/create/frame')
 	a(('n', km_control, km_system), 'screen/copy/frame')
 	a(('w', km_shift, km_system), 'screen/close/frame')

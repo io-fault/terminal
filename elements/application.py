@@ -1231,8 +1231,8 @@ class Session(Core):
 		self.keyboard.set('control')
 		frame.refocus()
 
-	@comethod('screen', 'resize')
-	def S_resize(self):
+	@conceptual
+	def screen_resize(self):
 		"""
 		# Device screen area changed.
 		"""
@@ -1245,12 +1245,12 @@ class Session(Core):
 
 		self.focus.f_refresh()
 
-	@comethod('screen', 'refresh')
-	def refresh(self, frame):
+	@conceptual
+	def screen_refresh(self, frame):
 		frame.f_refresh()
 
-	@comethod('screen', 'create/frame')
-	def s_create_frame(self):
+	@conceptual
+	def screen_create_frame(self):
 		null = self.host.fs_pwd()@'/dev/null'
 		area = self.device.screen.area
 		fi = self.allocate_frame(area, [area.span - 2], [[area.lines - 2]])
@@ -1263,8 +1263,8 @@ class Session(Core):
 		f.f_refresh()
 		self.reframe(fi)
 
-	@comethod('screen', 'copy/frame')
-	def s_copy_frame(self, frame):
+	@conceptual
+	def screen_copy_frame(self, frame):
 		l = frame.layout
 		divs = [[a.lines for a in d] for d in l.divisions]
 		fi = self.allocate_frame(frame.area, [a.span for a in l.verticals], divs)
@@ -1280,24 +1280,24 @@ class Session(Core):
 		f.f_refresh()
 		self.reframe(fi)
 
-	@comethod('screen', 'close/frame')
-	def s_close_frame(self):
+	@conceptual
+	def screen_close_frame(self):
 		self.release_frame(self.frame)
 
-	@comethod('screen', 'switch/frame')
-	def s_switch_frame(self, quantity):
+	@conceptual
+	def screen_switch_frame(self, quantity):
 		return self.reframe(quantity - 1)
 
-	@comethod('screen', 'switch/frame/constant')
-	def s_switch_frame_c(self, *index):
-		return self.s_switch_frame(int(index[0]))
+	@conceptual
+	def screen_switch_frame_constant(self, *index):
+		return self.screen_switch_frame(int(index[0]))
 
-	@comethod('screen', 'previous/frame')
-	def s_frame_switch_previous(self, quantity=1):
+	@conceptual
+	def screen_switch_frame_previous(self, quantity=1):
 		self.reframe(self.frame - quantity)
 
-	@comethod('screen', 'next/frame')
-	def s_frame_switch_next(self, quantity=1):
+	@conceptual
+	def screen_switch_frame_next(self, quantity=1):
 		self.reframe(self.frame + quantity)
 
 	@comethod('session', 'open/log')
