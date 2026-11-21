@@ -1274,7 +1274,7 @@ class Host(Context):
 
 		work.session.trace(phy, isrc, itype, mpath, op)
 		r = op(*(x(work.session, focus, '') for x in sels), *args) # Prompt instruction.
-		if r not in {None, True, False}:
+		if r not in {None, True, False} and not isinstance(r, int):
 			# Line insertion.
 			div.content.source.insert_lines(div.content.coordinates()[0], r)
 			div.content.source.checkpoint()

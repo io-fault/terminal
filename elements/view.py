@@ -2824,29 +2824,44 @@ class Division(Core):
 	def work_list(self):
 		return list(self.jobs)
 
+	@conceptual
 	def work_suspend(self, negotiable=True):
 		js = list(self.jobs)
 		for work in js:
 			work.suspend()
 		return len(js)
 
+	@conceptual
 	def work_resume(self):
 		js = list(self.jobs)
 		for work in js:
 			work.resume()
 		return len(js)
 
+	@conceptual
 	def work_interrupt(self, negotiable=True):
 		js = list(self.jobs)
 		for work in js:
 			work.interrupt(negotiable)
 		return len(js)
 
+	@conceptual
 	def work_terminate(self, timeout=0):
 		js = list(self.jobs)
 		for work in js:
 			work.terminate(timeout)
 		return len(js)
+
+	@comethod('work', 'list')
+	def list_work(self, control):
+		"""
+		# List the currently executing work associated with the view.
+		"""
+
+		for work in control.work_list():
+			yield work.source[0].relevel(0)
+			for ln in work.source[1:]:
+				yield ln.relevel(1)
 
 	@staticmethod
 	def rl_determine(system, context, path):
@@ -3545,45 +3560,6 @@ class Division(Core):
 	def prompt_prepare_pattern(self, frame, host):
 		cmd = ["cursor/seek/pattern", ""]
 		self.prompt_prepare_instruction(frame, cmd)
-
-	@comethod('work', 'list')
-	def list_work(self, control):
-		"""
-		# List the currently executing work associated with the view.
-		"""
-
-		for work in control.work_list():
-			yield work.source[0].relevel(0)
-			for ln in work.source[1:]:
-				yield ln.relevel(1)
-
-	@comethod('work', 'terminate')
-	def terminate_work(self, control):
-		"""
-		# Request associated work termination.
-		"""
-		control.work_terminate()
-
-	@comethod('work', 'interrupt')
-	def interrupt_work(self, control):
-		"""
-		# Immediately stop associated work.
-		"""
-		control.work_interrupt(True)
-
-	@comethod('work', 'suspend')
-	def suspend_work(self, control):
-		"""
-		# Suspend associated work.
-		"""
-		control.work_suspend(True)
-
-	@comethod('work', 'resume')
-	def resume_work(self, control):
-		"""
-		# Resume any associated work.
-		"""
-		control.work_resume()
 
 class Frame(Core):
 	"""
