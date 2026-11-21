@@ -1197,32 +1197,6 @@ class Session(Core):
 	def reset(self):
 		self.load()
 
-	@comethod('resource', 'close')
-	def s_close_resource(self, frame, resource):
-		self.sources.delete_resource(resource)
-		devnull = resource.origin.ref_path@'/dev/null'
-		self.chresource(frame, devnull)
-		self.keyboard.set('control')
-		frame.refocus()
-
-	@comethod('resource', 'reload')
-	def s_reload_resource(self, frame, resource):
-		"""
-		# Remove the resource from the session releasing any associated memory.
-		"""
-
-		self.sources.delete_resource(resource)
-		self.chresource(frame, resource.origin.ref_path)
-		self.keyboard.set('control')
-		frame.refocus()
-
-	@comethod('resource', 'switch')
-	def s_switch_resource(self, frame, resource, text):
-		empty, path = text.split('file://')
-		self.chresource(frame, resource.origin.ref_path@(path.strip()))
-		self.keyboard.set('control')
-		frame.refocus()
-
 	@conceptual
 	def screen_focus_acquired(self):
 		pass
@@ -1299,19 +1273,6 @@ class Session(Core):
 	@conceptual
 	def screen_switch_frame_next(self, quantity=1):
 		self.reframe(self.frame + quantity)
-
-	@comethod('session', 'open/log')
-	def open_session_log(self):
-		frame = self.focus
-		div = self.chresource(frame, self.transcript.origin.ref_path)
-		frame.refocus()
-		l = rf.source.ln_count()
-		rf = div.content
-		rf.focus[0].set(l-1)
-		rf.scroll(lambda x: max(0, l - rf.area.lines))
-		assert rf is self.focus.focus.focus
-		assert rf.frame_visible == True
-		assert rf.source is session.transcript
 
 	@staticmethod
 	def _frame_status_modifiers(focus):

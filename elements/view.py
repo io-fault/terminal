@@ -3077,6 +3077,40 @@ class Division(Core):
 		return focused
 
 	@instruction
+	def switch_session_log(self, session, frame, ):
+		rf = session.allocate_source_refraction(session.host, session.transcript.origin.ref_path)
+		self.switch_content(rf)
+		rf = self.content
+		l = rf.source.ln_count()
+		rf.focus[0].set(l-1)
+		rf.scroll(lambda x: max(0, l - rf.area.lines))
+
+	@comethod('resource', 'reload')
+	@instruction
+	def reload_resource(self, session, resource):
+		session.sources.delete_resource(resource)
+		self.load_location(session)
+
+	@comethod('resource', 'close')
+	@instruction
+	def discard_resource(self, session, frame, resource):
+		session.sources.delete_resource(resource)
+		devnull = session.host.fs_root@'/dev/null'
+		self.switch_content(session.allocate_source_refraction(session.host, devnull))
+
+	@comethod('resource', 'switch')
+	@instruction
+	def switch_resource(self, session, host, text):
+		if text[:1] == '/':
+			empty = None
+			path = text
+		else:
+			empty, path = text.split('file://')
+
+		rf = session.allocate_source_refraction(host, host.fs_root@path.strip())
+		self.switch_content(rf)
+
+	@instruction
 	def load_location(self, session):
 		# Construct reference and load dependencies.
 		rl_syntax = self.location.forms.lf_fields.separation

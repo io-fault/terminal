@@ -183,6 +183,9 @@ if 'controls':
 	a(("-4"), 'reflection/transition/relay')
 	a(("-5"), 'session/ineffective')
 
+	a(('r', km_meta, km_control), 'division/reload/resource')
+	a(('w', km_meta, km_control), 'division/discard/resource')
+
 	a((k_return, km_writing, km_shift), 'cursor/seek/void/line/previous')
 	a((k_return, km_writing), 'cursor/seek/void/line/next')
 	a(('c', km_location, km_control), 'location/reset')
@@ -232,7 +235,7 @@ if 'controls':
 	a(('l'), 'cursor/select/indentation')
 	a(('l', km_shift), 'cursor/select/indentation/level')
 	a(('l', km_control), 'location/edit')
-	a(('l', km_meta, km_control), 'session/open/log')
+	a(('l', km_meta, km_control), 'division/switch/session/log')
 
 	a(('m'), 'cursor/move/selected/lines/ahead')
 	a(('m', km_shift), 'cursor/move/selected/lines/behind')
