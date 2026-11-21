@@ -165,8 +165,8 @@ for mode in (control, insert):
 	a((0x21F1, km_control), 'content/view/seek/cell/first')
 	a((0x21F2, km_control), 'content/view/seek/cell/last')
 
-	a((0x21E5), 'cursor/insert/indentation')
-	a((0x21E5, km_shift), 'cursor/delete/indentation')
+	a((0x21E5), 'cursor/increase/indentation')
+	a((0x21E5, km_shift), 'cursor/decrease/indentation')
 
 	# Division levels and location histories.
 	a((0x21E5, km_meta), 'frame/switch/division/next')
@@ -175,8 +175,8 @@ for mode in (control, insert):
 	a(('j', km_meta), 'frame/switch/division/below')
 	a(('w', km_meta), 'frame/close/division')
 
-	a((0x21E5, km_void, km_d), 'cursor/insert/indentation/selected')
-	a((0x21E5, km_shift, km_d), 'cursor/delete/indentation/selected')
+	a((0x21E5, km_void, km_d), 'cursor/increase/indentation/selected')
+	a((0x21E5, km_shift, km_d), 'cursor/decrease/indentation/selected')
 
 if 'controls':
 	mode = control
@@ -268,8 +268,8 @@ if 'controls':
 
 	a(('v'), 'cursor/transition/annotation/select')
 	a(('v', km_shift), 'cursor/annotation/rotate')
-	a(('v', km_control), 'cursor/zero/indentation')
-	a(('v', km_control, km_d), 'cursor/zero/indentation/selected')
+	a(('v', km_control), 'cursor/delete/indentation')
+	a(('v', km_control, km_d), 'cursor/delete/indentation/selected')
 	a(('v', km_meta), 'cursor/paste/after')
 	a(('v', km_meta, km_shift), 'cursor/paste/before')
 
@@ -312,7 +312,7 @@ if 'inserts':
 	mode = insert
 
 	a((k_return, km_writing), 'cursor/break/line/follow')
-	a((k_space, km_shift), 'cursor/insert/escaped-space')
+	a((k_space, km_shift), 'cursor/insert/escaped/space')
 
 	a(('a', km_control), 'cursor/seek/character/first')
 	a(('c', km_control), 'cursor/abort')

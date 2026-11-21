@@ -568,8 +568,8 @@ class Refraction(CellMatrix):
 
 		self.focus[1].set(offset)
 
-	@comethod('cursor', 'seek/absolute/line')
-	def c_seek_absolute(self, quantity=0):
+	@conceptual
+	def cursor_seek_absolute_line(self, quantity=0):
 		if quantity < 0:
 			ln = self.source.ln_count() + quantity
 		elif quantity > 0:
@@ -580,8 +580,8 @@ class Refraction(CellMatrix):
 		self.seek(ln, 0)
 		self.recursor()
 
-	@comethod('cursor', 'seek/relative/line')
-	def c_seek_relative(self, quantity=0):
+	@conceptual
+	def cursor_seek_relative_line(self, quantity=0):
 		ln = self.focus[0].get() + quantity
 		self.seek(ln, 0)
 		self.recursor()
@@ -718,16 +718,16 @@ class Refraction(CellMatrix):
 		src.checkpoint()
 		return True
 
-	@comethod('cursor', 'replace/fields')
-	def c_replace_fields(self, text, quantity=None):
+	@conceptual
+	def cursor_replace_fields(self, text, quantity=None):
 		"""
 		# Rewrite the fields of the selected lines.
 		"""
 
 		return self.replace(self.select_field, text, index=quantity)
 
-	@comethod('cursor', 'replace/lines')
-	def c_replace_lines(self, text, quantity=None):
+	@conceptual
+	def cursor_replace_lines(self, text, quantity=None):
 		"""
 		# Rewrite the selected lines.
 		"""
@@ -1405,26 +1405,26 @@ class Refraction(CellMatrix):
 		return (cursor_start, cursor_stop), (rstart, rstop), cells
 		# yield ctx.__class__(vy + rln, vx, 1, hedge), cells[hoffset:hoffset+hedge]
 
-	@comethod('cursor', 'seek/field/previous')
-	def c_select_previous_field(self, quantity=1):
+	@conceptual
+	def cursor_seek_field_previous(self, quantity=1):
 		t = self.field(-quantity)
 		self.focus[1].restore((t.start, t.start, t.stop))
 
-	@comethod('cursor', 'seek/field/next')
-	def c_select_next_field(self, quantity=1):
+	@conceptual
+	def cursor_seek_field_next(self, quantity=1):
 		t = self.field(quantity)
 		self.focus[1].restore((t.start, t.start, t.stop))
 
-	@comethod('cursor', 'seek/character/first')
-	def c_seek_character_first(self):
+	@conceptual
+	def cursor_seek_character_first(self):
 		self.seek_codepoint(0)
 
-	@comethod('cursor', 'seek/character/last')
-	def c_seek_character_last(self):
+	@conceptual
+	def cursor_seek_character_last(self):
 		self.seek_codepoint(self.cwl().ln_length)
 
-	@comethod('cursor', 'seek/selected/character/first')
-	def c_seek_selected_character_first(self):
+	@conceptual
+	def cursor_seek_selected_character_first(self):
 		h = self.focus[1]
 		if h.offset == 0:
 			n = self.field(-1)
@@ -1441,8 +1441,8 @@ class Refraction(CellMatrix):
 
 		self.recursor()
 
-	@comethod('cursor', 'seek/selected/character/last')
-	def c_seek_selected_character_last(self):
+	@conceptual
+	def cursor_seek_selected_character_last(self):
 		h = self.focus[1]
 		if h.offset == h.magnitude:
 			n = self.field(+1)
@@ -1456,16 +1456,16 @@ class Refraction(CellMatrix):
 
 		self.recursor()
 
-	@comethod('cursor', 'seek/character/next')
-	def c_seek_character_next(self, quantity=1):
+	@conceptual
+	def cursor_seek_character_next(self, quantity=1):
 		self.seek_codepoint(self.unit(quantity))
 
-	@comethod('cursor', 'seek/character/previous')
-	def c_seek_character_previous(self, quantity=1):
+	@conceptual
+	def cursor_seek_character_previous(self, quantity=1):
 		self.seek_codepoint(self.unit(-quantity))
 
-	@comethod('cursor', 'seek/character/pattern')
-	def c_seek_character_pattern(self, resource, cursor, text, quantity=1):
+	@conceptual
+	def cursor_seek_character_pattern(self, resource, cursor, text, quantity=1):
 		src = resource
 		lo, co = cursor
 		cwl = src.sole(lo).ln_content
@@ -1478,24 +1478,24 @@ class Refraction(CellMatrix):
 
 		self.seek_codepoint(co)
 
-	@comethod('cursor', 'seek/line/next')
-	def c_seek_line_next(self, quantity=1):
+	@conceptual
+	def cursor_seek_line_next(self, quantity=1):
 		v = self.focus[0]
 		ln = v.get() + quantity
 		v.set(min(ln, self.source.ln_count()))
 
 		self.recursor()
 
-	@comethod('cursor', 'seek/line/previous')
-	def c_seek_line_previous(self, quantity=1):
+	@conceptual
+	def cursor_seek_line_previous(self, quantity=1):
 		v = self.focus[0]
 		ln = v.get() + -quantity
 		v.set(max(0, ln))
 
 		self.recursor()
 
-	@comethod('cursor', 'seek/void/line/next')
-	def c_move_next_void(self, quantity=1):
+	@conceptual
+	def cursor_seek_void_line_next(self, quantity=1):
 		src = self.source
 
 		for i in range(quantity):
@@ -1508,8 +1508,8 @@ class Refraction(CellMatrix):
 			self.focus[0].set(lo)
 		self.recursor()
 
-	@comethod('cursor', 'seek/void/line/previous')
-	def c_move_back_void(self, quantity=1):
+	@conceptual
+	def cursor_seek_void_line_previous(self, quantity=1):
 		src = self.source
 
 		for i in range(quantity):
@@ -1522,8 +1522,8 @@ class Refraction(CellMatrix):
 			self.focus[0].set(lo)
 		self.recursor()
 
-	@comethod('cursor', 'seek/selected/line/first')
-	def c_seek_selected_line_first(self, resource):
+	@conceptual
+	def cursor_seek_selected_line_first(self, resource):
 		src = resource
 		start, lo, stop = self.focus[0].snapshot()
 
@@ -1542,8 +1542,8 @@ class Refraction(CellMatrix):
 
 		self.recursor()
 
-	@comethod('cursor', 'seek/selected/line/last')
-	def c_seek_selected_line_last(self, resource):
+	@conceptual
+	def cursor_seek_selected_line_last(self, resource):
 		src = resource
 		start, lo, stop = self.focus[0].snapshot()
 
@@ -1562,14 +1562,14 @@ class Refraction(CellMatrix):
 
 		self.recursor()
 
-	@comethod('cursor', 'select/line/characters')
-	def c_select_current_line_characters(self):
+	@conceptual
+	def cursor_select_line_characters(self):
 		ln = self.cwl()
 		cp = self.focus[1]
 		cp.restore((0, cp.get(), ln.ln_length))
 
-	@comethod('cursor', 'select/line')
-	def c_select_current_line(self):
+	@conceptual
+	def cursor_select_line(self):
 		lp = self.focus[0]
 		lp.configure(lp.get(), 1)
 
@@ -1619,8 +1619,8 @@ class Refraction(CellMatrix):
 
 		return tuple(locations)
 
-	@comethod('cursor', 'select/field/series')
-	def c_select_field_series(self):
+	@conceptual
+	def cursor_select_field_series(self):
 		hcp = self.focus[1].get()
 		areas, fields = self.fields(self.focus[0].get())
 		cfi = self.field_index(areas, hcp)
@@ -1642,8 +1642,8 @@ class Refraction(CellMatrix):
 			last_field = areas[-1]
 			self.focus[1].configure(last_field.start, last_field.stop, last_field.stop)
 
-	@comethod('cursor', 'select/indentation')
-	def c_select_indentation(self):
+	@conceptual
+	def cursor_select_indentation(self):
 		src = self.source
 		ln = self.cwl()
 
@@ -1654,8 +1654,8 @@ class Refraction(CellMatrix):
 
 		self.focus[0].restore((start, ln.ln_offset, stop))
 
-	@comethod('cursor', 'select/indentation/level')
-	def c_select_indentation_level(self):
+	@conceptual
+	def cursor_select_indentation_level(self):
 		src = self.source
 		start, lo, stop = self.focus[0].snapshot()
 
@@ -1668,51 +1668,52 @@ class Refraction(CellMatrix):
 
 		self.focus[0].restore((hstart, lo, hstop))
 
-	@comethod('cursor', 'configure/first/selected/line')
-	def c_move_line_start(self):
+	@conceptual
+	def cursor_configure_first_selected_line(self):
 		offset = self.focus[0].offset
 		self.focus[0].offset = 0
 		self.focus[0].datum += offset
 		self.focus[0].magnitude -= offset
 
-	@comethod('cursor', 'configure/last/selected/line')
-	def c_move_line_stop(self):
+	@conceptual
+	def cursor_configure_last_selected_line(self):
 		self.focus[0].halt(+1)
 
-	@comethod('cursor', 'seek/line/bisection')
-	def c_move_bisect_line(self, quantity=1):
+	@conceptual
+	def cursor_seek_line_bisection(self, quantity=1):
 		l = self.focus[0].magnitude
 		self.focus[0].offset = (l // (2 ** quantity))
 
-	@comethod('cursor', 'seek/match/previous')
 	@comethod('elements', 'previous')
-	def c_find_previous_string(self):
+	@conceptual
+	def cursor_seek_match_previous(self):
 		v, h = self.focus
 		term = self.query.get('search') or self.horizontal_selection_text()
 		self.find(self.backward(self.source.ln_count(), v.get(), h.minimum), term)
 		self.recursor()
 
-	@comethod('cursor', 'seek/match/next')
 	@comethod('elements', 'next')
-	def c_find_next_string(self):
+	@conceptual
+	def cursor_seek_match_next(self):
 		v, h = self.focus
 		term = self.query.get('search') or self.horizontal_selection_text()
 		self.find(self.forward(self.source.ln_count(), v.get(), h.maximum), term)
 		self.recursor()
 
-	@comethod('cursor', 'configure/pattern')
-	def c_configure_pattern_from_cs(self):
+	@conceptual
+	def cursor_configure_pattern(self):
 		# Set from character selection.
 		self.query['search'] = self.horizontal_selection_text()
 
-	@comethod('cursor', 'seek/pattern')
-	def c_seek_pattern_match(self, text=None):
+	@conceptual
+	def cursor_seek_pattern(self, text=None):
 		if text is not None:
 			self.query['search'] = str(text)
-		self.c_find_next_string()
+		self.cursor_seek_match_next()
 
 	@comethod('cursor', 'status')
-	def c_status(self):
+	@conceptual
+	def cursor_status(self):
 		log(f"Cursor: {self.focus[0].snapshot()!r} -> {self.focus[1].snapshot()!r}")
 
 	# View Controls
@@ -1881,18 +1882,18 @@ class Refraction(CellMatrix):
 
 	# Deltas
 
-	@comethod('cursor', 'abort')
-	def c_abort(self):
+	@conceptual
+	def cursor_abort(self):
 		self.source.undo()
 		self.keyboard.set('control')
 
-	@comethod('cursor', 'commit')
-	def c_commit(self):
+	@conceptual
+	def cursor_commit(self):
 		self.source.checkpoint()
 		self.keyboard.set('control')
 
-	@comethod('cursor', 'insert/characters')
-	def c_insert_characters(self, resource, cursor, text, quantity=1):
+	@conceptual
+	def cursor_insert_characters(self, resource, cursor, text, quantity=1):
 		lo, co = cursor
 		src = resource
 		string = text * quantity
@@ -1904,21 +1905,21 @@ class Refraction(CellMatrix):
 		src.insert_codepoints(lo, co, string)
 		src.commit()
 
-	@comethod('cursor', 'insert/escaped-space')
-	def c_insert_escaped_space(self, resource, cursor, quantity=1):
-		return self.c_insert_characters(resource, cursor, "\U0010fa01", quantity=quantity)
+	@conceptual
+	def cursor_insert_escaped_space(self, resource, cursor, quantity=1):
+		return self.cursor_insert_characters(resource, cursor, "\U0010fa01", quantity=quantity)
 
-	@comethod('cursor', 'insert/text')
 	@comethod('elements', 'insert')
-	def c_insert_text(self, resource, cursor, text, quantity=1):
+	@conceptual
+	def cursor_insert_text(self, resource, cursor, text, quantity=1):
 		lo, co = cursor
 		src = resource
 
 		src.splice_text(src.forms.lf_lines, lo, co, text * quantity)
 		src.checkpoint()
 
-	@comethod('cursor', 'insert/annotation')
-	def c_insert_annotation(self, resource, cursor, quantity=1):
+	@conceptual
+	def cursor_insert_annotation(self, resource, cursor, quantity=1):
 		lo, co = cursor
 		src = resource
 
@@ -1933,50 +1934,50 @@ class Refraction(CellMatrix):
 		src.insert_codepoints(lo, co, string)
 		src.commit()
 
-	@comethod('cursor', 'insert/indentation')
-	def c_increase_indentation_level(self, quantity=1):
+	@conceptual
+	def cursor_increase_indentation(self, quantity=1):
 		lo = self.focus[0].get()
 		src = self.source
 		src.increase_indentation(lo, quantity)
 		src.commit()
 
-	@comethod('cursor', 'delete/indentation')
-	def c_decrease_indentation_level(self, quantity=1):
+	@conceptual
+	def cursor_decrease_indentation(self, quantity=1):
 		lo = self.focus[0].get()
 		src = self.source
 		src.adjust_indentation(lo, lo+1, -quantity)
 		src.commit()
 
-	@comethod('cursor', 'zero/indentation')
-	def c_delete_indentation(self):
+	@conceptual
+	def cursor_delete_indentation(self):
 		lo = self.focus[0].get()
 		src = self.source
 		src.delete_indentation(lo, lo+1)
 		src.commit()
 
-	@comethod('cursor', 'insert/indentation/selected')
-	def c_increase_indentation_levels_v(self, quantity=1):
+	@conceptual
+	def cursor_increase_indentation_selected(self, quantity=1):
 		start, position, stop = self.focus[0].snapshot()
 		src = self.source
 		src.adjust_indentation(start, stop, quantity)
 		src.checkpoint()
 
-	@comethod('cursor', 'delete/indentation/selected')
-	def c_decrease_indentation_levels_v(self, quantity=1):
+	@conceptual
+	def cursor_decrease_indentation_selected(self, quantity=1):
 		start, position, stop = self.focus[0].snapshot()
 		src = self.source
 		src.adjust_indentation(start, stop, -quantity)
 		src.checkpoint()
 
-	@comethod('cursor', 'zero/indentation/selected')
-	def c_delete_indentation_v(self):
+	@conceptual
+	def cursor_delete_indentation_selected(self):
 		start, position, stop = self.focus[0].snapshot()
 		src = self.source
 		src.delete_indentation(start, stop)
 		src.checkpoint()
 
-	@comethod('cursor', 'open/behind')
-	def c_open_newline_behind(self, quantity=1):
+	@conceptual
+	def cursor_open_behind(self, quantity=1):
 		src = self.source
 		current_line = self.focus[0].get()
 
@@ -1997,14 +1998,14 @@ class Refraction(CellMatrix):
 		self.focus[0].set(lo)
 		self.keyboard.set('insert')
 
-	@comethod('cursor', 'open/ahead')
-	def c_open_newline_ahead(self, quantity=1):
+	@conceptual
+	def cursor_open_ahead(self, quantity=1):
 		src = self.source
 		nlines = src.ln_count()
 		current_line = self.focus[0].get()
 
 		if current_line >= nlines:
-			return self.c_open_newline_behind(quantity=quantity)
+			return self.cursor_open_behind(quantity=quantity)
 
 		lo = max(0, min(nlines, current_line))
 
@@ -2023,8 +2024,8 @@ class Refraction(CellMatrix):
 		self.seek_line(lo + 1)
 		self.keyboard.set('insert')
 
-	@comethod('cursor', 'open/first')
-	def c_open_first(self, resource, cursor, quantity=1):
+	@conceptual
+	def cursor_open_first(self, resource, cursor, quantity=1):
 		src = resource
 
 		src.insert_lines(0, [Line(-1, 0, "")] * quantity)
@@ -2034,8 +2035,8 @@ class Refraction(CellMatrix):
 		self.keyboard.set('insert')
 		self.v_seek_line_first()
 
-	@comethod('cursor', 'open/last')
-	def c_open_last(self, quantity=1):
+	@conceptual
+	def cursor_open_last(self, quantity=1):
 		src = self.source
 		lo = src.ln_count()
 
@@ -2046,8 +2047,8 @@ class Refraction(CellMatrix):
 		self.keyboard.set('insert')
 		self.v_seek_line_last()
 
-	@comethod('cursor', 'insert/string')
-	def c_insert_string(self, quantity, /, string=""):
+	@conceptual
+	def cursor_insert_string(self, quantity, /, string=""):
 		src = self.source
 		lo, co = (x.get() for x in self.focus)
 		string = string * quantity
@@ -2055,8 +2056,8 @@ class Refraction(CellMatrix):
 		src.insert_codepoints(lo, co, string)
 		src.commit()
 
-	@comethod('cursor', 'insert/captured')
-	def c_insert_capture(self, text, quantity=1):
+	@conceptual
+	def cursor_insert_captured(self, text, quantity=1):
 		src = self.source
 		lo, co = (x.get() for x in self.focus)
 		key = text * quantity
@@ -2065,8 +2066,8 @@ class Refraction(CellMatrix):
 		src.commit()
 		self.keyboard.revert()
 
-	@comethod('cursor', 'insert/capture/control')
-	def c_insert_captured_control_character(self, text, quantity=1):
+	@conceptual
+	def cursor_insert_capture_control(self, text, quantity=1):
 		lo, co = (x.get() for x in self.focus)
 		src = self.source
 		string = text * quantity
@@ -2078,13 +2079,13 @@ class Refraction(CellMatrix):
 
 		self.keyboard.revert()
 
-	@comethod('cursor', 'replace/captured')
-	def c_replace_captured_character(self, text, quantity=1):
-		self.c_delete_characters_ahead(quantity)
-		self.c_insert_captured_control_character(text, quantity)
+	@conceptual
+	def cursor_replace_captured(self, text, quantity=1):
+		self.cursor_delete_character_next(quantity)
+		self.cursor_insert_capture_control(text, quantity)
 
-	@comethod('cursor', 'swap/case/character')
-	def c_swap_case_cu(self):
+	@conceptual
+	def cursor_swap_case_character(self):
 		lo, co = (x.get() for x in self.focus)
 		src = self.source
 
@@ -2094,8 +2095,8 @@ class Refraction(CellMatrix):
 
 		self.focus[1].set(stop)
 
-	@comethod('cursor', 'swap/case/selected/characters')
-	def c_swap_case_hr(self):
+	@conceptual
+	def cursor_swap_case_selected_characters(self):
 		lo = self.focus[0].get()
 		start, position, stop = self.focus[1].snapshot()
 		src = self.source
@@ -2103,8 +2104,8 @@ class Refraction(CellMatrix):
 		src.swap_case(lo, start, stop)
 		src.commit()
 
-	@comethod('cursor', 'delete/character/previous')
-	def c_delete_characters_behind(self, quantity):
+	@conceptual
+	def cursor_delete_character_previous(self, quantity):
 		lo, co = (x.get() for x in self.focus)
 		src = self.source
 		line = src.elements[lo]
@@ -2113,8 +2114,8 @@ class Refraction(CellMatrix):
 		removed = src.delete_codepoints(lo, start, co)
 		src.commit()
 
-	@comethod('cursor', 'delete/character/next')
-	def c_delete_characters_ahead(self, quantity):
+	@conceptual
+	def cursor_delete_character_next(self, quantity):
 		lo, co = (x.get() for x in self.focus)
 		src = self.source
 		line = src.elements[lo]
@@ -2123,12 +2124,12 @@ class Refraction(CellMatrix):
 		removed = src.delete_codepoints(lo, co, stop)
 		src.commit()
 
-	@comethod('cursor', 'delete/line/previous')
-	def c_delete_lines_behind(self, quantity):
-		return self.c_delete_lines(quantity, offset=-quantity)
+	@conceptual
+	def cursor_delete_line_previous(self, quantity):
+		return self.cursor_delete_line_next(quantity, offset=-quantity)
 
-	@comethod('cursor', 'delete/line/next')
-	def c_delete_lines(self, quantity, *, offset=0):
+	@conceptual
+	def cursor_delete_line_next(self, quantity, *, offset=0):
 		lo = self.focus[0].get() + offset
 
 		src = self.source
@@ -2138,8 +2139,8 @@ class Refraction(CellMatrix):
 		if offset < 0:
 			self.focus[0].changed(lo, -quantity)
 
-	@comethod('cursor', 'delete/field/previous')
-	def c_delete_fields_behind(self):
+	@conceptual
+	def cursor_delete_field_previous(self):
 		wordtypes = {'identifier', 'keyword', 'coreword', 'projectword'}
 		src = self.source
 
@@ -2165,16 +2166,16 @@ class Refraction(CellMatrix):
 		removed = src.delete_codepoints(li.ln_offset, so, co)
 		src.commit()
 
-	@comethod('cursor', 'delete/leading')
-	def c_delete_to_beginning_of_line(self):
+	@conceptual
+	def cursor_delete_leading(self):
 		lo, co = (x.get() for x in self.focus)
 		src = self.source
 
 		src.delete_codepoints(lo, 0, co)
 		src.checkpoint()
 
-	@comethod('cursor', 'delete/following')
-	def c_delete_to_end_of_line(self):
+	@conceptual
+	def cursor_delete_following(self):
 		lo, co = (x.get() for x in self.focus)
 		src = self.source
 		li = src.sole(lo)
@@ -2182,8 +2183,8 @@ class Refraction(CellMatrix):
 		src.delete_codepoints(lo, co, li.ln_length)
 		src.checkpoint()
 
-	@comethod('cursor', 'delete/column')
-	def c_delete_character_column(self, quantity):
+	@conceptual
+	def cursor_delete_column(self, quantity):
 		start, _, stop = self.focus[0].snapshot()
 		co = self.focus[1].get()
 		src = self.source
@@ -2194,17 +2195,17 @@ class Refraction(CellMatrix):
 
 		src.checkpoint()
 
-	@comethod('cursor', 'delete/selected/lines')
 	@comethod('elements', 'delete')
-	def c_delete_selected_lines(self):
+	@conceptual
+	def cursor_delete_selected_lines(self):
 		start, position, stop = self.focus[0].snapshot()
 		src = self.source
 
 		d = src.delete_lines(start, stop)
 		src.checkpoint()
 
-	@comethod('cursor', 'delete/selected/characters')
-	def c_delete_selected_characters(self):
+	@conceptual
+	def cursor_delete_selected_characters(self):
 		src = self.source
 		lo = self.focus[0].get()
 		start, p, stop = self.focus[1].snapshot()
@@ -2212,8 +2213,8 @@ class Refraction(CellMatrix):
 		src.delete_codepoints(lo, start, stop)
 		src.commit()
 
-	@comethod('cursor', 'move/selected/lines/ahead')
-	def c_move_line_range_ahead(self):
+	@conceptual
+	def cursor_move_selected_lines_ahead(self):
 		start, position, stop = self.focus[0].snapshot()
 		src = self.source
 
@@ -2234,8 +2235,8 @@ class Refraction(CellMatrix):
 			position -= vr
 		self.focus[0].restore((position, position-1, position + vr))
 
-	@comethod('cursor', 'move/selected/lines/behind')
-	def c_move_line_range_behind(self):
+	@conceptual
+	def cursor_move_selected_lines_behind(self):
 		start, position, stop = self.focus[0].snapshot()
 		src = self.source
 
@@ -2261,18 +2262,18 @@ class Refraction(CellMatrix):
 
 		dl = src.replicate_lines(lo+offset, start, stop)
 
-	@comethod('cursor', 'copy/selected/lines/ahead')
-	def c_copy_line_range_ahead(self, quantity):
+	@conceptual
+	def cursor_copy_selected_lines_ahead(self, quantity):
 		self.replicate_line_range(+1, quantity)
 		self.source.checkpoint()
 
-	@comethod('cursor', 'copy/selected/lines/behind')
-	def c_copy_line_range_behind(self, quantity):
+	@conceptual
+	def cursor_copy_selected_lines_behind(self, quantity):
 		self.replicate_line_range(+0, quantity)
 		self.source.checkpoint()
 
-	@comethod('cursor', 'substitute/selected/characters')
-	def c_substitute_characters(self):
+	@conceptual
+	def cursor_substitute_selected_characters(self):
 		lo = self.focus[0].get()
 		start, p, stop = self.focus[1].snapshot()
 		src = self.source
@@ -2282,8 +2283,8 @@ class Refraction(CellMatrix):
 
 		self.keyboard.set('insert')
 
-	@comethod('cursor', 'substitute/again')
-	def c_repeat_substitution(self, *, islice=itertools.islice):
+	@conceptual
+	def cursor_substitute_again(self, *, islice=itertools.islice):
 		lo = self.focus[0].get()
 		start, p, stop = self.focus[1].snapshot()
 		src = self.source
@@ -2297,17 +2298,17 @@ class Refraction(CellMatrix):
 
 		self.focus[1].restore((start, start, start + len(last)))
 
-	@comethod('cursor', 'break/line/follow')
-	def c_break_line_follow(self, quantity):
+	@conceptual
+	def cursor_break_line_follow(self, quantity):
 		lo = self.focus[0].get()
-		r = self.c_break_line(quantity)
+		r = self.cursor_break_line(quantity)
 
 		self.focus[0].set(lo + quantity)
 		self.focus[1].set(0)
 		return r
 
-	@comethod('cursor', 'break/line')
-	def c_break_line(self, quantity):
+	@conceptual
+	def cursor_break_line(self, quantity):
 		src = self.source
 		for i in range(quantity):
 			lo = self.focus[0].get()
@@ -2316,8 +2317,8 @@ class Refraction(CellMatrix):
 
 		src.commit()
 
-	@comethod('cursor', 'join/line')
-	def c_join_line(self, quantity):
+	@conceptual
+	def cursor_join_line(self, quantity):
 		lo = self.focus[0].get()
 		co = self.focus[1].get()
 		src = self.source
@@ -2325,8 +2326,8 @@ class Refraction(CellMatrix):
 		d = src.join(lo, quantity)
 		src.commit()
 
-	@comethod('cursor', 'break/line/partial')
-	def c_break_line_partial(self, resource, cursor, quantity=1):
+	@conceptual
+	def cursor_break_line_partial(self, resource, cursor, quantity=1):
 		src = resource
 		iline = cursor[0] + 1
 
@@ -2345,8 +2346,8 @@ class Refraction(CellMatrix):
 				src.insert_codepoints(iline, 0, last_text)
 		src.commit()
 
-	@comethod('cursor', 'join/line/partial')
-	def c_join_line_partial(self, resource, cursor, quantity=1):
+	@conceptual
+	def cursor_join_line_partial(self, resource, cursor, quantity=1):
 		src = resource
 		iline = cursor[0]
 		li = src.sole(iline)
@@ -2362,28 +2363,28 @@ class Refraction(CellMatrix):
 
 	# Modes
 
-	@comethod('cursor', 'transition/control')
-	def c_transition_control(self):
+	@conceptual
+	def cursor_transition_control(self):
 		self.keyboard.set('control')
 
-	@comethod('cursor', 'transition/distribution')
-	def c_modify_distributed(self, session):
+	@conceptual
+	def cursor_transition_distribution(self, session):
 		session.local_modifiers += chr(0x0394)
 
-	@comethod('cursor', 'transition/capture/replace')
-	def c_transition_capture_replace(self):
+	@conceptual
+	def cursor_transition_capture_replace(self):
 		self.keyboard.set('capture-replace')
 
-	@comethod('cursor', 'transition/capture/key')
-	def c_transition_capture_key(self):
+	@conceptual
+	def cursor_transition_capture_key(self):
 		self.keyboard.set('capture-key')
 
-	@comethod('cursor', 'transition/capture/insert')
-	def c_transition_capture_insert(self):
+	@conceptual
+	def cursor_transition_capture_insert(self):
 		self.keyboard.set('capture-insert')
 
 	@comethod('cursor', 'transition/insert/start-of-line')
-	def c_startofline_insert_mode_switch(self):
+	def cursor_transition_insert_start_of_line(self):
 		self.source.checkpoint()
 
 		self.focus[1].set(0)
@@ -2391,7 +2392,7 @@ class Refraction(CellMatrix):
 		self.whence = -2
 
 	@comethod('cursor', 'transition/insert/end-of-line')
-	def c_endofline_insert_mode_switch(self):
+	def cursor_transition_insert_end_of_line(self):
 		self.source.checkpoint()
 
 		lo = self.focus[0].get()
@@ -2400,15 +2401,15 @@ class Refraction(CellMatrix):
 		self.keyboard.set('insert')
 		self.whence = +2
 
-	@comethod('cursor', 'transition/insert')
-	def c_atposition_insert_mode_switch(self):
+	@conceptual
+	def cursor_transition_insert(self):
 		self.source.checkpoint()
 
 		self.keyboard.set('insert')
 		self.whence = 0
 
 	@comethod('cursor', 'transition/insert/start-of-field')
-	def c_fieldend_insert_mode_switch(self):
+	def cursor_transition_insert_start_of_field(self):
 		self.source.checkpoint()
 
 		self.focus[1].move(0, +1)
@@ -2416,19 +2417,19 @@ class Refraction(CellMatrix):
 		self.whence = -1
 
 	@comethod('cursor', 'transition/insert/end-of-field')
-	def c_fieldend_insert_mode_switch(self):
+	def cursor_transition_insert_end_of_field(self):
 		self.source.checkpoint()
 
 		self.focus[1].move(0, -1)
 		self.keyboard.set('insert')
 		self.whence = +1
 
-	@comethod('cursor', 'transition/exit')
-	def c_transition_last_mode(self):
+	@conceptual
+	def cursor_transition_exit(self):
 		self.keyboard.revert()
 
-	@comethod('cursor', 'insert/captured/key')
-	def c_insert_captured_key(self, key, quantity=1):
+	@conceptual
+	def cursor_insert_captured_key(self, key, quantity=1):
 		lo, co = (x.get() for x in self.focus)
 		src = self.source
 		istr = key * quantity
@@ -2440,8 +2441,8 @@ class Refraction(CellMatrix):
 
 		self.keyboard.revert()
 
-	@comethod('cursor', 'annotate/directory')
-	def c_annotate_directory(self, session, prompt, location, content):
+	@conceptual
+	def cursor_annotate_directory(self, session, prompt, location, content):
 		"""
 		# Annotate the cursor with a Directory scan.
 		"""
@@ -2459,8 +2460,8 @@ class Refraction(CellMatrix):
 		self.annotation.configure(self.source)
 		self.keyboard.revert()
 
-	@comethod('cursor', 'annotation/query')
-	def c_directory_annotation_request(self, session, frame, rf, event):
+	@conceptual
+	def cursor_annotate_query(self, session, frame, rf, event):
 		"""
 		# Construct and display the default directory annotation
 		# for the Refraction's syntax type or &.types.Annotation.rotate
@@ -2476,40 +2477,41 @@ class Refraction(CellMatrix):
 
 	for i, (rb, ri) in enumerate(annotations.integer_representations):
 		im = 'annotate/integer/select/' + rb
-		def c_int_annotation(self, *, index=i):
+		def cursor_numeric_annotation(self, *, index=i):
 			self.annotate(annotations.BaseAnnotation(self.focus[1], index=index))
 			self.keyboard.revert()
-		comethod('cursor', im)(c_int_annotation)
+		comethod('cursor', im)(cursor_numeric_annotation)
 
 	for i, (rb, ri) in enumerate(annotations.codepoint_representations):
 		im = 'annotate/codepoint/select/' + rb
-		def c_cp_annotation(self, *, index=i):
+		def cursor_codepoint_annotation(self, *, index=i):
 			self.annotate(annotations.CodepointAnnotation(self.focus[1], index=index))
 			self.keyboard.revert()
-		comethod('cursor', im)(c_cp_annotation)
+		comethod('cursor', im)(cursor_codepoint_annotation)
 
-	@comethod('cursor', 'annotate/integer/color/swatch')
-	def color_annotation(self):
+	@conceptual
+	def cursor_annotate_integer_color_swatch(self):
 		self.annotate(annotations.ColorAnnotation(self.focus[1]))
 		self.keyboard.revert()
 
-	@comethod('cursor', 'annotate/status')
-	def status_annotation(self):
+	@conceptual
+	def cursor_annotate_status(self):
 		self.annotate(annotations.Status('', self.keyboard, self.focus))
 		self.keyboard.revert()
 
-	@comethod('cursor', 'transition/annotation/void')
-	def c_transition_no_such_annotation(self):
+	@conceptual
+	def cursor_transition_annotation_void(self):
 		self.annotate(None)
 		self.keyboard.revert()
 
-	@comethod('cursor', 'transition/annotation/select')
-	def c_transition_capture_insert(self):
+	@conceptual
+	def cursor_transition_annotation_select(self):
 		self.annotate(annotations.Status('view-select', self.keyboard, self.focus))
 		self.keyboard.set('annotations')
 
 	@comethod('elements', 'selectall')
-	def c_select_all_lines(self):
+	@conceptual
+	def cursor_select_all(self):
 		self.focus[0].restore((0, self.focus[0].get(), self.source.ln_count()))
 
 	@comethod('elements', 'undo')
@@ -2522,26 +2524,26 @@ class Refraction(CellMatrix):
 
 	# Clipboard
 
-	@comethod('cursor', 'copy/selected/lines')
-	def c_copy(self, session):
+	@conceptual
+	def cursor_copy_selected_lines(self, session):
 		src = self.source
 		start, position, stop = self.focus[0].snapshot()
 		session.cache = list(src.select(start, stop))
 
-	@comethod('cursor', 'cut/selected/lines')
-	def c_cut(self, session):
-		self.c_copy(session)
-		self.c_delete_selected_lines()
+	@conceptual
+	def cursor_cut_selected_lines(self, session):
+		self.cursor_copy_selected_lines(session)
+		self.cursor_delete_selected_lines()
 
-	@comethod('cursor', 'paste/after')
-	def c_paste_after_line(self, session):
+	@conceptual
+	def cursor_paste_after(self, session):
 		lo = self.focus[0].get()
 		src = self.source
 		src.insert_lines(lo+1, session.cache)
 		src.checkpoint()
 
-	@comethod('cursor', 'paste/before')
-	def c_paste_before_line(self, session):
+	@conceptual
+	def cursor_paste_before(self, session):
 		lo = self.focus[0].get()
 		src = self.source
 		src.insert_lines(lo, session.cache)
@@ -2549,8 +2551,8 @@ class Refraction(CellMatrix):
 
 	# Execute and cancel handling. (Control-C and Return)
 
-	@comethod('cursor', 'substitute/selected/command')
-	def c_dispatch_system_command(self, session, frame):
+	@conceptual
+	def cursor_substitute_selected_command(self, session, frame):
 		src = self.source
 		# Horizontal Range
 		lo, co, lines = self.take_horizontal_range()
@@ -3010,8 +3012,8 @@ class Division(Core):
 
 		# If reporting and the prompt is not visible.
 		if isinstance(rf, Refraction):
-			rf.c_seek_absolute(-1)
-			rf.c_seek_character_last()
+			rf.cursor_seek_absolute(-1)
+			rf.cursor_seek_character_last()
 			rf.v_seek_line_last()
 		self.prompt_update(rf.system, rf.source.origin.ref_context)
 		self.prompt_open(frame, dpath)
@@ -3737,8 +3739,8 @@ class Frame(Core):
 		if rf.reporting(self.prompting):
 			# If reporting and the prompt is not visible.
 			if isinstance(rf, Refraction):
-				rf.c_seek_absolute(-1)
-				rf.c_seek_character_last()
+				rf.cursor_seek_absolute(-1)
+				rf.cursor_seek_character_last()
 				rf.v_seek_line_last()
 			div.prompt_update(rf.system, rf.source.origin.ref_context)
 			div.prompt_open(self, dpath)
