@@ -1126,8 +1126,8 @@ class Session(Core):
 				# and a partial or corrupt snapshot is not being written.
 				self.store()
 
-	@comethod('session', 'synchronize')
-	def integrate(self):
+	@instruction
+	def synchronize(self):
 		"""
 		# Process pending I/O events for display representation.
 

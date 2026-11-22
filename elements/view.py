@@ -1729,7 +1729,6 @@ class Refraction(CellMatrix):
 			self.query['search'] = str(text)
 		self.cursor_seek_match_next()
 
-	@comethod('cursor', 'status')
 	@conceptual
 	def cursor_status(self):
 		log(f"Cursor: {self.focus[0].snapshot()!r} -> {self.focus[1].snapshot()!r}")
