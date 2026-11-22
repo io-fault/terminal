@@ -3208,7 +3208,7 @@ class Division(Core):
 				# Discard empty.
 				if previous[1:] == empty[1:]:
 					# Revised over an empty prompt.
-					src.r_discard_revision(offset=-2)
+					src.discard_revision(offset=-2)
 				else:
 					break
 		else:
@@ -3218,7 +3218,7 @@ class Division(Core):
 		# Discard redundant keeping the latest revision record.
 		while src.latest:
 			if list(src.revisions[-2][0]) == list(src.revisions[-1][0]):
-				src.r_discard_revision(offset=-2)
+				src.discard_revision(offset=-2)
 			else:
 				break
 
