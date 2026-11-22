@@ -1085,7 +1085,7 @@ class Session(Core):
 
 		# Enqueue restoration.
 		rc = delta.Update(status.ln_cursor_offset, "", "", 0)
-		view.deltas.extend(view.v_update(rc))
+		view.deltas.extend(view.view_update(rc))
 
 	def interact(self):
 		"""
@@ -1103,7 +1103,7 @@ class Session(Core):
 				last_frame = self.focus
 				last_div = last_frame.focus
 				last_view = last_div.focus
-				lv_status = last_view.v_status(self, self.keyboard.mapping)
+				lv_status = last_view.view_status(self, self.keyboard.mapping)
 
 				for ds in self.cycle():
 					self.dispatch_delta(ds)
@@ -1111,7 +1111,7 @@ class Session(Core):
 				next_frame = self.focus
 				next_div = next_frame.focus
 				next_view = next_div.focus
-				nv_status = next_view.v_status(self, self.keyboard.mapping)
+				nv_status = next_view.view_status(self, self.keyboard.mapping)
 
 				new = dict(next_frame.indicate(nv_status))
 				restore = [(area, self.device.screen.select(area)) for area in new]

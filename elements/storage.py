@@ -75,7 +75,7 @@ class Resource(types.Core):
 			if rf.frame_visible:
 				rf.deltas.extend(rf.refresh())
 			else:
-				rf.v_refresh()
+				rf.view_refresh()
 
 	@property
 	def latest(self) -> int:
@@ -441,7 +441,7 @@ class Resource(types.Core):
 				continue
 
 			for d in ds:
-				rf.deltas.extend(list(rf.v_update(d)))
+				rf.deltas.extend(list(rf.view_update(d)))
 
 	def _commit(self, deltas, *, list=list):
 		"""
@@ -461,7 +461,7 @@ class Resource(types.Core):
 			for rf in views:
 				dsrc.track(rf)
 				# Fully materialize the delta to ensure image state is updated.
-				df = list(rf.v_update(dsrc))
+				df = list(rf.view_update(dsrc))
 				if rf.frame_visible:
 					# Update all image states, but don't dispatch to the display
 					# if it's not frame_visible.
