@@ -187,7 +187,7 @@ class Reflection(CellMatrix):
 
 			self.deltas.append((area, cells))
 
-	def v_compensate(self):
+	def view_compensate(self):
 		# Needed for Frame.resize_footer.
 		pass
 
@@ -201,7 +201,7 @@ class Reflection(CellMatrix):
 	def annotate(self, obj):
 		pass
 
-	def v_status(self, session, mode):
+	def view_status(self, session, mode):
 		"""
 		# Construct the &Status describing the cursor and window positioning.
 		"""
@@ -220,8 +220,7 @@ class Reflection(CellMatrix):
 			co, 0, -1, self.area.span,
 		)
 
-	@comethod('view', 'dispatch/device/status')
-	def v_dispatch_device_status(self, device):
+	def dispatch_device_status(self, device):
 		event_text = device.transfer_text()
 		device.controls_translate_cursor(self.area)
 		self.queue.append(device.controls_snapshot())
@@ -235,8 +234,7 @@ class Reflection(CellMatrix):
 
 		self.transmit_events()
 
-	@comethod('view', 'integrate/display/delta')
-	def v_integrate_display_delta(self, area, delta):
+	def integrate_display_delta(self, area, delta):
 		# Currently, OOB writes can occur during resize as cursor restoration
 		# is enqueued prior to resize propagating
 		if area.top_offset >= self.area.lines:
@@ -254,11 +252,11 @@ class Reflection(CellMatrix):
 		)
 		self.local.append((aarea, l))
 
-	def v_synchronize(self):
+	def view_synchronize(self):
 		self.queue.append(self.synchronize_io_snapshot)
 		self.transmit_events()
 
-	def v_dispatch_image(self):
+	def view_dispatch_image(self):
 		if not self.frame_visible:
 			return
 
@@ -266,7 +264,7 @@ class Reflection(CellMatrix):
 		self.deltas.extend(self.local[:n])
 		del self.local[:n]
 
-	def v_replicate_cells(self, target, source):
+	def view_replicate_cells(self, target, source):
 		dst = Area(
 			self.area.top_offset + target.top_offset,
 			self.area.left_offset + target.left_offset,
@@ -280,7 +278,7 @@ class Reflection(CellMatrix):
 		)
 		self.local.append((dst, src))
 
-	def v_render(self, larea):
+	def view_render(self, larea):
 		start = larea.start
 		stop = larea.stop if larea.stop is not None else self.area.lines
 
@@ -297,18 +295,18 @@ class Reflection(CellMatrix):
 			)
 			yield (sa, list(self.image.select(selection)))
 
-	def v_update(self, vc):
+	def view_update(self, vc):
 		return ()
 
-	@comethod('reflection', 'transition/relay')
-	def r_transition_relay(self):
+	@instruction
+	def transition_relay(self):
 		# Only one level.
 		self.keyboard.set('relay')
 
 	@comethod('reflection', 'transition/control')
-	def r_transition_control(self, device):
+	def transition_control(self, device):
 		# Escape all levels.
-		self.v_dispatch_device_status(device)
+		self.dispatch_device_status(device)
 		self.keyboard.set('control')
 
 class Refraction(CellMatrix):
@@ -409,21 +407,21 @@ class Refraction(CellMatrix):
 
 		self.annotation = annotation
 
-	@comethod('annotation', 'interrupt')
-	def a_interrupt(self):
+	@conceptual
+	def annotation_interrupt(self):
 		if self.annotation is None:
 			return
 
 		self.annotation.close()
 		self.annotation = None
 
-	@comethod('annotation', 'select/next')
-	def a_select_next(self, quantity):
+	@conceptual
+	def annotation_select_next(self, quantity):
 		if self.annotation is not None:
 			self.annotation.rotate(quantity)
 
-	@comethod('annotation', 'select/previous')
-	def a_select_previous(self, quantity):
+	@conceptual
+	def annotation_select_previous(self, quantity):
 		if self.annotation is not None:
 			self.annotation.rotate(-quantity)
 
@@ -448,7 +446,7 @@ class Refraction(CellMatrix):
 
 		return False
 
-	def v_status(self, session, mode='control') -> Status:
+	def view_status(self, session, mode='control') -> Status:
 		"""
 		# Construct the &Status describing the cursor and window positioning.
 		"""
@@ -570,8 +568,8 @@ class Refraction(CellMatrix):
 
 		self.focus[1].set(offset)
 
-	@comethod('cursor', 'seek/absolute/line')
-	def c_seek_absolute(self, quantity=0):
+	@conceptual
+	def cursor_seek_absolute_line(self, quantity=0):
 		if quantity < 0:
 			ln = self.source.ln_count() + quantity
 		elif quantity > 0:
@@ -582,8 +580,8 @@ class Refraction(CellMatrix):
 		self.seek(ln, 0)
 		self.recursor()
 
-	@comethod('cursor', 'seek/relative/line')
-	def c_seek_relative(self, quantity=0):
+	@conceptual
+	def cursor_seek_relative_line(self, quantity=0):
 		ln = self.focus[0].get() + quantity
 		self.seek(ln, 0)
 		self.recursor()
@@ -720,21 +718,39 @@ class Refraction(CellMatrix):
 		src.checkpoint()
 		return True
 
-	@comethod('cursor', 'replace/fields')
-	def c_replace_fields(self, text, quantity=None):
+	@conceptual
+	def cursor_replace_fields(self, text, quantity=None):
 		"""
 		# Rewrite the fields of the selected lines.
 		"""
 
 		return self.replace(self.select_field, text, index=quantity)
 
-	@comethod('cursor', 'replace/lines')
-	def c_replace_lines(self, text, quantity=None):
+	@conceptual
+	def cursor_replace_lines(self, text, quantity=None):
 		"""
 		# Rewrite the selected lines.
 		"""
 
 		return self.replace(self.select_line, text, index=quantity)
+
+	@comethod('elements', 'select')
+	@instruction
+	def cursor_transmit_selected(self, device):
+		codec = self.forms.lf_codec
+		lform = self.forms.lf_lines
+
+		if self.focus[0].magnitude > 0:
+			# Vertical Range
+			ilines = lform.sequence(
+				(ln.ln_level, ln.ln_content)
+				for ln in self.vertical_selection_text()
+			)
+		else:
+			ilines = [self.horizontal_selection_text()]
+
+		ibytes = codec.sequence(ilines)
+		device.transmit(b''.join(ibytes))
 
 	def field_areas(self, element):
 		"""
@@ -952,7 +968,7 @@ class Refraction(CellMatrix):
 			ph = next(rline((li,), context=self.monitor_images))
 			larea = slice(rlo, rlo+1)
 			self.image.update(larea, (ph,))
-			yield from self.v_render(larea)
+			yield from self.view_render(larea)
 
 	def line_delta(self, ln_offset, deleted, cp_offset, inserted):
 		"""
@@ -1004,9 +1020,9 @@ class Refraction(CellMatrix):
 		dv = to - img.line_offset
 		if abs(dv) >= self.area.lines:
 			self.image.line_offset = to
-			self.v_refresh()
+			self.view_refresh()
 			if self.frame_visible:
-				self.deltas.extend(self.v_render(slice(0, None)))
+				self.deltas.extend(self.view_render(slice(0, None)))
 			return
 
 		# Scroll view.
@@ -1018,7 +1034,7 @@ class Refraction(CellMatrix):
 			s = img.suffix(self.iterphrases(eov-dv, eov))
 			if self.frame_visible:
 				self.deltas.append(alignment.scroll_backward(self.area, dv))
-				self.deltas.extend(self.v_render(s))
+				self.deltas.extend(self.view_render(s))
 		else:
 			# View's position is beyond the refraction's.
 			# Align the image with prefix.
@@ -1028,11 +1044,11 @@ class Refraction(CellMatrix):
 			img.truncate(self.area.lines)
 			if self.frame_visible:
 				self.deltas.append(alignment.scroll_forward(self.area, -dv))
-				self.deltas.extend(self.v_render(s))
+				self.deltas.extend(self.view_render(s))
 
 		img.line_offset = to
 
-	def v_update(self, ds, *,
+	def view_update(self, ds, *,
 			len=len, min=min, max=max, sum=sum, list=list,
 			isinstance=isinstance, enumerate=enumerate,
 		):
@@ -1091,7 +1107,7 @@ class Refraction(CellMatrix):
 			assert nd == ni
 			s = slice(max(0, index - vo), min(ve, index - vo + ni))
 			img.update(s, self.iterphrases(index, index+ni))
-			yield from self.v_render(s)
+			yield from self.view_render(s)
 			return
 
 		assert ni > 0 or nd > 0
@@ -1149,7 +1165,7 @@ class Refraction(CellMatrix):
 					yield ddel(self.area, dslice.start, dslice.stop)
 					stop = img.line_offset + (dslice.stop - dslice.start)
 					s = img.prefix(self.iterphrases(img.line_offset, stop))
-					yield from self.v_render(s)
+					yield from self.view_render(s)
 			else:
 				yield ddel(self.area, dslice.start, dslice.stop)
 
@@ -1181,7 +1197,7 @@ class Refraction(CellMatrix):
 				s = slice(s.start, min(s.stop, v_lines))
 
 			yield dins(va, s.start, s.stop)
-			yield from self.v_render(s)
+			yield from self.view_render(s)
 
 		# Compensate. Orientation independent.
 		tail = img.line_offset + img.count()
@@ -1193,9 +1209,9 @@ class Refraction(CellMatrix):
 			# islice to error. With this workaround in place, the image
 			# after a load will sometimes be corrupt requiring a refresh.
 			s = img.suffix(self.iterphrases(tail, stop))
-			yield from self.v_render(s)
+			yield from self.view_render(s)
 
-	def v_compensate(self):
+	def view_compensate(self):
 		"""
 		# Extend the image with &Empty lines until the display is filled.
 		"""
@@ -1210,7 +1226,7 @@ class Refraction(CellMatrix):
 			d = 0
 		return img.suffix([self.forms.lf_empty_phrase] * d)
 
-	def v_render(self, larea=slice(0, None), *, min=min, max=max, len=len, list=list, zip=zip):
+	def view_render(self, larea=slice(0, None), *, min=min, max=max, len=len, list=list, zip=zip):
 		"""
 		# Sequence the necessary display instructions for rendering
 		# the &larea reflecting the current &image state.
@@ -1243,7 +1259,7 @@ class Refraction(CellMatrix):
 
 		yield AType(ry + larea.start, rx, (voffset - (larea.start or 0)), limit), cv
 
-	def v_refresh(self):
+	def view_refresh(self):
 		"""
 		# Refresh the view's image using the configured &image.line_offset.
 		"""
@@ -1266,7 +1282,7 @@ class Refraction(CellMatrix):
 		img.suffix(phrases)
 		img.line_offset = whence
 
-		return self.v_render(slice(0, visible))
+		return self.view_render(slice(0, visible))
 
 	@staticmethod
 	def cursor_cell(positions):
@@ -1407,26 +1423,26 @@ class Refraction(CellMatrix):
 		return (cursor_start, cursor_stop), (rstart, rstop), cells
 		# yield ctx.__class__(vy + rln, vx, 1, hedge), cells[hoffset:hoffset+hedge]
 
-	@comethod('cursor', 'seek/field/previous')
-	def c_select_previous_field(self, quantity=1):
+	@conceptual
+	def cursor_seek_field_previous(self, quantity=1):
 		t = self.field(-quantity)
 		self.focus[1].restore((t.start, t.start, t.stop))
 
-	@comethod('cursor', 'seek/field/next')
-	def c_select_next_field(self, quantity=1):
+	@conceptual
+	def cursor_seek_field_next(self, quantity=1):
 		t = self.field(quantity)
 		self.focus[1].restore((t.start, t.start, t.stop))
 
-	@comethod('cursor', 'seek/character/first')
-	def c_seek_character_first(self):
+	@conceptual
+	def cursor_seek_character_first(self):
 		self.seek_codepoint(0)
 
-	@comethod('cursor', 'seek/character/last')
-	def c_seek_character_last(self):
+	@conceptual
+	def cursor_seek_character_last(self):
 		self.seek_codepoint(self.cwl().ln_length)
 
-	@comethod('cursor', 'seek/selected/character/first')
-	def c_seek_selected_character_first(self):
+	@conceptual
+	def cursor_seek_selected_character_first(self):
 		h = self.focus[1]
 		if h.offset == 0:
 			n = self.field(-1)
@@ -1443,8 +1459,8 @@ class Refraction(CellMatrix):
 
 		self.recursor()
 
-	@comethod('cursor', 'seek/selected/character/last')
-	def c_seek_selected_character_last(self):
+	@conceptual
+	def cursor_seek_selected_character_last(self):
 		h = self.focus[1]
 		if h.offset == h.magnitude:
 			n = self.field(+1)
@@ -1458,16 +1474,16 @@ class Refraction(CellMatrix):
 
 		self.recursor()
 
-	@comethod('cursor', 'seek/character/next')
-	def c_seek_character_next(self, quantity=1):
+	@conceptual
+	def cursor_seek_character_next(self, quantity=1):
 		self.seek_codepoint(self.unit(quantity))
 
-	@comethod('cursor', 'seek/character/previous')
-	def c_seek_character_previous(self, quantity=1):
+	@conceptual
+	def cursor_seek_character_previous(self, quantity=1):
 		self.seek_codepoint(self.unit(-quantity))
 
-	@comethod('cursor', 'seek/character/pattern')
-	def c_seek_character_pattern(self, resource, cursor, text, quantity=1):
+	@conceptual
+	def cursor_seek_character_pattern(self, resource, cursor, text, quantity=1):
 		src = resource
 		lo, co = cursor
 		cwl = src.sole(lo).ln_content
@@ -1480,24 +1496,24 @@ class Refraction(CellMatrix):
 
 		self.seek_codepoint(co)
 
-	@comethod('cursor', 'seek/line/next')
-	def c_seek_line_next(self, quantity=1):
+	@conceptual
+	def cursor_seek_line_next(self, quantity=1):
 		v = self.focus[0]
 		ln = v.get() + quantity
 		v.set(min(ln, self.source.ln_count()))
 
 		self.recursor()
 
-	@comethod('cursor', 'seek/line/previous')
-	def c_seek_line_previous(self, quantity=1):
+	@conceptual
+	def cursor_seek_line_previous(self, quantity=1):
 		v = self.focus[0]
 		ln = v.get() + -quantity
 		v.set(max(0, ln))
 
 		self.recursor()
 
-	@comethod('cursor', 'seek/void/line/next')
-	def c_move_next_void(self, quantity=1):
+	@conceptual
+	def cursor_seek_void_line_next(self, quantity=1):
 		src = self.source
 
 		for i in range(quantity):
@@ -1510,8 +1526,8 @@ class Refraction(CellMatrix):
 			self.focus[0].set(lo)
 		self.recursor()
 
-	@comethod('cursor', 'seek/void/line/previous')
-	def c_move_back_void(self, quantity=1):
+	@conceptual
+	def cursor_seek_void_line_previous(self, quantity=1):
 		src = self.source
 
 		for i in range(quantity):
@@ -1524,8 +1540,8 @@ class Refraction(CellMatrix):
 			self.focus[0].set(lo)
 		self.recursor()
 
-	@comethod('cursor', 'seek/selected/line/first')
-	def c_seek_selected_line_first(self, resource):
+	@conceptual
+	def cursor_seek_selected_line_first(self, resource):
 		src = resource
 		start, lo, stop = self.focus[0].snapshot()
 
@@ -1544,8 +1560,8 @@ class Refraction(CellMatrix):
 
 		self.recursor()
 
-	@comethod('cursor', 'seek/selected/line/last')
-	def c_seek_selected_line_last(self, resource):
+	@conceptual
+	def cursor_seek_selected_line_last(self, resource):
 		src = resource
 		start, lo, stop = self.focus[0].snapshot()
 
@@ -1564,14 +1580,14 @@ class Refraction(CellMatrix):
 
 		self.recursor()
 
-	@comethod('cursor', 'select/line/characters')
-	def c_select_current_line_characters(self):
+	@conceptual
+	def cursor_select_line_characters(self):
 		ln = self.cwl()
 		cp = self.focus[1]
 		cp.restore((0, cp.get(), ln.ln_length))
 
-	@comethod('cursor', 'select/line')
-	def c_select_current_line(self):
+	@conceptual
+	def cursor_select_line(self):
 		lp = self.focus[0]
 		lp.configure(lp.get(), 1)
 
@@ -1621,8 +1637,8 @@ class Refraction(CellMatrix):
 
 		return tuple(locations)
 
-	@comethod('cursor', 'select/field/series')
-	def c_select_field_series(self):
+	@conceptual
+	def cursor_select_field_series(self):
 		hcp = self.focus[1].get()
 		areas, fields = self.fields(self.focus[0].get())
 		cfi = self.field_index(areas, hcp)
@@ -1644,8 +1660,8 @@ class Refraction(CellMatrix):
 			last_field = areas[-1]
 			self.focus[1].configure(last_field.start, last_field.stop, last_field.stop)
 
-	@comethod('cursor', 'select/indentation')
-	def c_select_indentation(self):
+	@conceptual
+	def cursor_select_indentation(self):
 		src = self.source
 		ln = self.cwl()
 
@@ -1656,8 +1672,8 @@ class Refraction(CellMatrix):
 
 		self.focus[0].restore((start, ln.ln_offset, stop))
 
-	@comethod('cursor', 'select/indentation/level')
-	def c_select_indentation_level(self):
+	@conceptual
+	def cursor_select_indentation_level(self):
 		src = self.source
 		start, lo, stop = self.focus[0].snapshot()
 
@@ -1670,57 +1686,57 @@ class Refraction(CellMatrix):
 
 		self.focus[0].restore((hstart, lo, hstop))
 
-	@comethod('cursor', 'configure/first/selected/line')
-	def c_move_line_start(self):
+	@conceptual
+	def cursor_configure_first_selected_line(self):
 		offset = self.focus[0].offset
 		self.focus[0].offset = 0
 		self.focus[0].datum += offset
 		self.focus[0].magnitude -= offset
 
-	@comethod('cursor', 'configure/last/selected/line')
-	def c_move_line_stop(self):
+	@conceptual
+	def cursor_configure_last_selected_line(self):
 		self.focus[0].halt(+1)
 
-	@comethod('cursor', 'seek/line/bisection')
-	def c_move_bisect_line(self, quantity=1):
+	@conceptual
+	def cursor_seek_line_bisection(self, quantity=1):
 		l = self.focus[0].magnitude
 		self.focus[0].offset = (l // (2 ** quantity))
 
-	@comethod('cursor', 'seek/match/previous')
 	@comethod('elements', 'previous')
-	def c_find_previous_string(self):
+	@conceptual
+	def cursor_seek_match_previous(self):
 		v, h = self.focus
 		term = self.query.get('search') or self.horizontal_selection_text()
 		self.find(self.backward(self.source.ln_count(), v.get(), h.minimum), term)
 		self.recursor()
 
-	@comethod('cursor', 'seek/match/next')
 	@comethod('elements', 'next')
-	def c_find_next_string(self):
+	@conceptual
+	def cursor_seek_match_next(self):
 		v, h = self.focus
 		term = self.query.get('search') or self.horizontal_selection_text()
 		self.find(self.forward(self.source.ln_count(), v.get(), h.maximum), term)
 		self.recursor()
 
-	@comethod('cursor', 'configure/pattern')
-	def c_configure_pattern_from_cs(self):
+	@conceptual
+	def cursor_configure_pattern(self):
 		# Set from character selection.
 		self.query['search'] = self.horizontal_selection_text()
 
-	@comethod('cursor', 'seek/pattern')
-	def c_seek_pattern_match(self, text=None):
+	@conceptual
+	def cursor_seek_pattern(self, text=None):
 		if text is not None:
 			self.query['search'] = str(text)
-		self.c_find_next_string()
+		self.cursor_seek_match_next()
 
-	@comethod('cursor', 'status')
-	def c_status(self):
+	@conceptual
+	def cursor_status(self):
 		log(f"Cursor: {self.focus[0].snapshot()!r} -> {self.focus[1].snapshot()!r}")
 
 	# View Controls
 
-	@comethod('view', 'status')
-	def v_log_status(self):
+	@conceptual
+	def view_log_status(self):
 		a = self.area
 		img = self.image
 		tl = (a.top_offset, a.left_offset)
@@ -1731,170 +1747,136 @@ class Refraction(CellMatrix):
 			f"View: {img.line_offset!r} -> {img.cell_offset!r}",
 		)
 
-	@comethod('view', 'transmit')
-	def v_transmit_view_image(self):
+	@conceptual
+	def view_transmit_image(self):
 		"""
 		# Transmit the view's image to the display.
 		"""
 		if self.frame_visible:
-			self.deltas.extend(self.v_render(slice(0, None)))
+			self.deltas.extend(self.view_render(slice(0, None)))
 
-	@comethod('view', 'refresh')
-	def v_refresh_view_image(self):
+	@conceptual
+	def view_refresh_image(self):
 		"""
 		# Refresh the view's image and transmit it to the display.
 		"""
 
-		self.v_refresh()
+		self.view_refresh()
 		if self.frame_visible:
-			self.deltas.extend(self.v_render(slice(0, None)))
+			self.deltas.extend(self.view_render(slice(0, None)))
 
-	@comethod('view', 'seek/line/previous')
-	def v_seek_line_previous(self, quantity=1):
+	@conceptual
+	def view_seek_line_previous(self, quantity=1):
 		self.scroll((-quantity).__add__)
 
-	@comethod('view', 'seek/line/next')
-	def v_seek_line_next(self, quantity=1):
+	@conceptual
+	def view_seek_line_next(self, quantity=1):
 		self.scroll(quantity.__add__)
 
 	# Indirectly bound as these scroll requests will normally apply to content views.
 
-	@comethod('view', 'seek/line/previous/few')
-	def v_seek_line_previous_few(self, quantity=1):
+	@conceptual
+	def view_seek_line_previous_few(self, quantity=1):
 		q = ((self.area.lines // 3) or 1) * quantity
 		self.scroll((-q).__add__)
 
-	@comethod('view', 'seek/line/next/few')
-	def v_seek_line_next_few(self, quantity=1):
+	@conceptual
+	def view_seek_line_next_few(self, quantity=1):
 		q = ((self.area.lines // 3) or 1) * quantity
 		self.scroll(q.__add__)
 
-	@comethod('view', 'seek/line/first')
-	def v_seek_line_first(self):
+	@conceptual
+	def view_seek_line_first(self):
 		self.scroll((0).__mul__)
 
-	@comethod('view', 'seek/line/last')
-	def v_seek_line_last(self):
+	@conceptual
+	def view_seek_line_last(self):
 		self.scroll(lambda x: self.source.ln_count())
 
-	@comethod('view', 'seek/cell/previous/few')
-	def v_seek_cell_previous_few(self, quantity=1):
+	@conceptual
+	def view_seek_cell_previous_few(self, quantity=1):
 		q = ((self.area.span // 6) or 1) * quantity
-		self.v_seek_cell_relative(-q)
+		self.view_seek_cell_relative(-q)
 
-	@comethod('view', 'seek/cell/next/few')
-	def v_seek_cell_next_few(self, quantity=1):
+	@conceptual
+	def view_seek_cell_next_few(self, quantity=1):
 		q = ((self.area.span // 6) or 1) * quantity
-		self.v_seek_cell_relative(q)
+		self.view_seek_cell_relative(q)
 
-	@comethod('view', 'seek/cell/first')
-	def v_seek_cell_first(self):
-		self.v_seek_cell_absolute(0)
+	@conceptual
+	def view_seek_cell_first(self):
+		self.view_seek_cell_absolute(0)
 
-	@comethod('view', 'seek/cell/last')
-	def v_seek_cell_last(self):
+	@conceptual
+	def view_seek_cell_last(self):
 		last = max(ph.cellcount() for ph in self.image.phrase)
-		return self.v_seek_cell_absolute(last - self.area.span)
+		return self.view_seek_cell_absolute(last - self.area.span)
 
-	# Redirections to content.
-
-	@comethod('content', 'view/seek/line/previous/few')
-	def co_seek_line_previous_few(self, content, quantity=1):
-		return content.v_seek_line_previous_few(quantity)
-
-	@comethod('content', 'view/seek/line/next/few')
-	def co_seek_line_next_few(self, content, quantity=1):
-		return content.v_seek_line_next_few(quantity)
-
-	@comethod('content', 'view/seek/line/first')
-	def co_seek_line_first(self, content):
-		return content.v_seek_line_first()
-
-	@comethod('content', 'view/seek/line/last')
-	def co_seek_line_last(self, content):
-		return content.v_seek_line_last()
-
-	@comethod('content', 'view/seek/cell/previous/few')
-	def co_seek_cell_previous_few(self, content, quantity=1):
-		return content.v_seek_cell_previous_few(quantity)
-
-	@comethod('content', 'view/seek/cell/next/few')
-	def co_seek_cell_next_few(self, content, quantity=1):
-		return content.v_seek_cell_next_few(quantity)
-
-	@comethod('content', 'view/seek/cell/first')
-	def co_seek_cell_next_few(self, content):
-		return content.v_seek_cell_first()
-
-	@comethod('content', 'view/seek/cell/last')
-	def co_seek_cell_last(self, content):
-		return content.v_seek_cell_last()
-
-	@comethod('view', 'seek/cell/absolute')
-	def v_seek_cell_absolute(self, quantity=1):
+	@conceptual
+	def view_seek_cell_absolute(self, quantity=1):
 		quantity -= 1
 		img = self.image
 		if quantity > img.cell_offset // 2:
 			# Use relative scroll if further from zero.
-			return self.v_seek_cell_relative(quantity - img.cell_offset)
+			return self.view_seek_cell_relative(quantity - img.cell_offset)
 
 		# Clamp offset to >= 0.
 		img.cell_offset = max(0, quantity)
 
 		img.pan_absolute(img.all(), img.cell_offset)
-		self.deltas.extend(self.v_render())
+		self.deltas.extend(self.view_render())
 
-	@comethod('view', 'seek/cell/relative')
-	def v_seek_cell_relative(self, quantity=0):
+	@conceptual
+	def view_seek_cell_relative(self, quantity=0):
 		img = self.image
 		current = img.cell_offset
 		img.cell_offset = max(0, img.cell_offset + quantity)
 
 		img.pan_relative(img.all(), img.cell_offset - current)
-		self.deltas.extend(self.v_render())
+		self.deltas.extend(self.view_render())
 
-	@comethod('view', 'seek/cell/next')
-	def v_seek_cell_next(self, quantity=3):
-		self.v_seek_cell_relative(quantity)
+	@conceptual
+	def view_seek_cell_next(self, quantity=3):
+		self.view_seek_cell_relative(quantity)
 
-	@comethod('view', 'seek/cell/previous')
-	def v_seek_cell_previous(self, quantity=3):
-		self.v_seek_cell_relative(-quantity)
+	@conceptual
+	def view_seek_cell_previous(self, quantity=3):
+		self.view_seek_cell_relative(-quantity)
 
-	@comethod('view', 'seek/line/absolute')
-	def v_seek_line_absolute(self, quantity=1):
+	@conceptual
+	def view_seek_line_absolute(self, quantity=1):
 		self.scroll(lambda x: (quantity-1))
 
-	@comethod('view', 'seek/line/relative')
-	def v_seek_line_relative(self, quantity=0):
+	@conceptual
+	def view_seek_line_relative(self, quantity=0):
 		self.scroll(quantity.__add__)
 
-	@comethod('view', 'scroll')
-	def v_scroll(self, view, target, key, quantity=1, *, shift=chr(0x21E7)):
-		target.v_seek_line_relative(-quantity)
+	@conceptual
+	def view_scroll(self, view, target, key, quantity=1, *, shift=chr(0x21E7)):
+		target.view_seek_line_relative(-quantity)
 		if shift in key:
-			view.v_seek_line_relative(-quantity)
+			view.view_seek_line_relative(-quantity)
 
-	@comethod('view', 'pan')
-	def v_pan(self, view, target, key, quantity=1, *, shift=chr(0x21E7)):
-		target.v_seek_cell_relative(-quantity)
+	@conceptual
+	def view_pan(self, view, target, key, quantity=1, *, shift=chr(0x21E7)):
+		target.view_seek_cell_relative(-quantity)
 		if shift in key:
-			view.v_seek_cell_relative(-quantity)
+			view.view_seek_cell_relative(-quantity)
 
 	# Deltas
 
-	@comethod('cursor', 'abort')
-	def c_abort(self):
+	@conceptual
+	def cursor_abort(self):
 		self.source.undo()
 		self.keyboard.set('control')
 
-	@comethod('cursor', 'commit')
-	def c_commit(self):
+	@conceptual
+	def cursor_commit(self):
 		self.source.checkpoint()
 		self.keyboard.set('control')
 
-	@comethod('cursor', 'insert/characters')
-	def c_insert_characters(self, resource, cursor, text, quantity=1):
+	@conceptual
+	def cursor_insert_characters(self, resource, cursor, text, quantity=1):
 		lo, co = cursor
 		src = resource
 		string = text * quantity
@@ -1906,21 +1888,21 @@ class Refraction(CellMatrix):
 		src.insert_codepoints(lo, co, string)
 		src.commit()
 
-	@comethod('cursor', 'insert/escaped-space')
-	def c_insert_escaped_space(self, resource, cursor, quantity=1):
-		return self.c_insert_characters(resource, cursor, "\U0010fa01", quantity=quantity)
+	@conceptual
+	def cursor_insert_escaped_space(self, resource, cursor, quantity=1):
+		return self.cursor_insert_characters(resource, cursor, "\U0010fa01", quantity=quantity)
 
-	@comethod('cursor', 'insert/text')
 	@comethod('elements', 'insert')
-	def c_insert_text(self, resource, cursor, text, quantity=1):
+	@conceptual
+	def cursor_insert_text(self, resource, cursor, text, quantity=1):
 		lo, co = cursor
 		src = resource
 
 		src.splice_text(src.forms.lf_lines, lo, co, text * quantity)
 		src.checkpoint()
 
-	@comethod('cursor', 'insert/annotation')
-	def c_insert_annotation(self, resource, cursor, quantity=1):
+	@conceptual
+	def cursor_insert_annotation(self, resource, cursor, quantity=1):
 		lo, co = cursor
 		src = resource
 
@@ -1935,50 +1917,50 @@ class Refraction(CellMatrix):
 		src.insert_codepoints(lo, co, string)
 		src.commit()
 
-	@comethod('cursor', 'insert/indentation')
-	def c_increase_indentation_level(self, quantity=1):
+	@conceptual
+	def cursor_increase_indentation(self, quantity=1):
 		lo = self.focus[0].get()
 		src = self.source
 		src.increase_indentation(lo, quantity)
 		src.commit()
 
-	@comethod('cursor', 'delete/indentation')
-	def c_decrease_indentation_level(self, quantity=1):
+	@conceptual
+	def cursor_decrease_indentation(self, quantity=1):
 		lo = self.focus[0].get()
 		src = self.source
 		src.adjust_indentation(lo, lo+1, -quantity)
 		src.commit()
 
-	@comethod('cursor', 'zero/indentation')
-	def c_delete_indentation(self):
+	@conceptual
+	def cursor_delete_indentation(self):
 		lo = self.focus[0].get()
 		src = self.source
 		src.delete_indentation(lo, lo+1)
 		src.commit()
 
-	@comethod('cursor', 'insert/indentation/selected')
-	def c_increase_indentation_levels_v(self, quantity=1):
+	@conceptual
+	def cursor_increase_indentation_selected(self, quantity=1):
 		start, position, stop = self.focus[0].snapshot()
 		src = self.source
 		src.adjust_indentation(start, stop, quantity)
 		src.checkpoint()
 
-	@comethod('cursor', 'delete/indentation/selected')
-	def c_decrease_indentation_levels_v(self, quantity=1):
+	@conceptual
+	def cursor_decrease_indentation_selected(self, quantity=1):
 		start, position, stop = self.focus[0].snapshot()
 		src = self.source
 		src.adjust_indentation(start, stop, -quantity)
 		src.checkpoint()
 
-	@comethod('cursor', 'zero/indentation/selected')
-	def c_delete_indentation_v(self):
+	@conceptual
+	def cursor_delete_indentation_selected(self):
 		start, position, stop = self.focus[0].snapshot()
 		src = self.source
 		src.delete_indentation(start, stop)
 		src.checkpoint()
 
-	@comethod('cursor', 'open/behind')
-	def c_open_newline_behind(self, quantity=1):
+	@conceptual
+	def cursor_open_behind(self, quantity=1):
 		src = self.source
 		current_line = self.focus[0].get()
 
@@ -1999,14 +1981,14 @@ class Refraction(CellMatrix):
 		self.focus[0].set(lo)
 		self.keyboard.set('insert')
 
-	@comethod('cursor', 'open/ahead')
-	def c_open_newline_ahead(self, quantity=1):
+	@conceptual
+	def cursor_open_ahead(self, quantity=1):
 		src = self.source
 		nlines = src.ln_count()
 		current_line = self.focus[0].get()
 
 		if current_line >= nlines:
-			return self.c_open_newline_behind(quantity=quantity)
+			return self.cursor_open_behind(quantity=quantity)
 
 		lo = max(0, min(nlines, current_line))
 
@@ -2025,8 +2007,8 @@ class Refraction(CellMatrix):
 		self.seek_line(lo + 1)
 		self.keyboard.set('insert')
 
-	@comethod('cursor', 'open/first')
-	def c_open_first(self, resource, cursor, quantity=1):
+	@conceptual
+	def cursor_open_first(self, resource, cursor, quantity=1):
 		src = resource
 
 		src.insert_lines(0, [Line(-1, 0, "")] * quantity)
@@ -2034,10 +2016,10 @@ class Refraction(CellMatrix):
 
 		self.seek_line(0)
 		self.keyboard.set('insert')
-		self.v_seek_line_first()
+		self.view_seek_line_first()
 
-	@comethod('cursor', 'open/last')
-	def c_open_last(self, quantity=1):
+	@conceptual
+	def cursor_open_last(self, quantity=1):
 		src = self.source
 		lo = src.ln_count()
 
@@ -2046,10 +2028,10 @@ class Refraction(CellMatrix):
 
 		self.seek_line(lo)
 		self.keyboard.set('insert')
-		self.v_seek_line_last()
+		self.view_seek_line_last()
 
-	@comethod('cursor', 'insert/string')
-	def c_insert_string(self, quantity, /, string=""):
+	@conceptual
+	def cursor_insert_string(self, quantity, /, string=""):
 		src = self.source
 		lo, co = (x.get() for x in self.focus)
 		string = string * quantity
@@ -2057,8 +2039,8 @@ class Refraction(CellMatrix):
 		src.insert_codepoints(lo, co, string)
 		src.commit()
 
-	@comethod('cursor', 'insert/captured')
-	def c_insert_capture(self, text, quantity=1):
+	@conceptual
+	def cursor_insert_captured(self, text, quantity=1):
 		src = self.source
 		lo, co = (x.get() for x in self.focus)
 		key = text * quantity
@@ -2067,8 +2049,8 @@ class Refraction(CellMatrix):
 		src.commit()
 		self.keyboard.revert()
 
-	@comethod('cursor', 'insert/capture/control')
-	def c_insert_captured_control_character(self, text, quantity=1):
+	@conceptual
+	def cursor_insert_capture_control(self, text, quantity=1):
 		lo, co = (x.get() for x in self.focus)
 		src = self.source
 		string = text * quantity
@@ -2080,13 +2062,13 @@ class Refraction(CellMatrix):
 
 		self.keyboard.revert()
 
-	@comethod('cursor', 'replace/captured')
-	def c_replace_captured_character(self, text, quantity=1):
-		self.c_delete_characters_ahead(quantity)
-		self.c_insert_captured_control_character(text, quantity)
+	@conceptual
+	def cursor_replace_captured(self, text, quantity=1):
+		self.cursor_delete_character_next(quantity)
+		self.cursor_insert_capture_control(text, quantity)
 
-	@comethod('cursor', 'swap/case/character')
-	def c_swap_case_cu(self):
+	@conceptual
+	def cursor_swap_case_character(self):
 		lo, co = (x.get() for x in self.focus)
 		src = self.source
 
@@ -2096,8 +2078,8 @@ class Refraction(CellMatrix):
 
 		self.focus[1].set(stop)
 
-	@comethod('cursor', 'swap/case/selected/characters')
-	def c_swap_case_hr(self):
+	@conceptual
+	def cursor_swap_case_selected_characters(self):
 		lo = self.focus[0].get()
 		start, position, stop = self.focus[1].snapshot()
 		src = self.source
@@ -2105,8 +2087,8 @@ class Refraction(CellMatrix):
 		src.swap_case(lo, start, stop)
 		src.commit()
 
-	@comethod('cursor', 'delete/character/previous')
-	def c_delete_characters_behind(self, quantity):
+	@conceptual
+	def cursor_delete_character_previous(self, quantity):
 		lo, co = (x.get() for x in self.focus)
 		src = self.source
 		line = src.elements[lo]
@@ -2115,8 +2097,8 @@ class Refraction(CellMatrix):
 		removed = src.delete_codepoints(lo, start, co)
 		src.commit()
 
-	@comethod('cursor', 'delete/character/next')
-	def c_delete_characters_ahead(self, quantity):
+	@conceptual
+	def cursor_delete_character_next(self, quantity):
 		lo, co = (x.get() for x in self.focus)
 		src = self.source
 		line = src.elements[lo]
@@ -2125,12 +2107,12 @@ class Refraction(CellMatrix):
 		removed = src.delete_codepoints(lo, co, stop)
 		src.commit()
 
-	@comethod('cursor', 'delete/line/previous')
-	def c_delete_lines_behind(self, quantity):
-		return self.c_delete_lines(quantity, offset=-quantity)
+	@conceptual
+	def cursor_delete_line_previous(self, quantity):
+		return self.cursor_delete_line_next(quantity, offset=-quantity)
 
-	@comethod('cursor', 'delete/line/next')
-	def c_delete_lines(self, quantity, *, offset=0):
+	@conceptual
+	def cursor_delete_line_next(self, quantity, *, offset=0):
 		lo = self.focus[0].get() + offset
 
 		src = self.source
@@ -2140,8 +2122,8 @@ class Refraction(CellMatrix):
 		if offset < 0:
 			self.focus[0].changed(lo, -quantity)
 
-	@comethod('cursor', 'delete/field/previous')
-	def c_delete_fields_behind(self):
+	@conceptual
+	def cursor_delete_field_previous(self):
 		wordtypes = {'identifier', 'keyword', 'coreword', 'projectword'}
 		src = self.source
 
@@ -2167,16 +2149,16 @@ class Refraction(CellMatrix):
 		removed = src.delete_codepoints(li.ln_offset, so, co)
 		src.commit()
 
-	@comethod('cursor', 'delete/leading')
-	def c_delete_to_beginning_of_line(self):
+	@conceptual
+	def cursor_delete_leading(self):
 		lo, co = (x.get() for x in self.focus)
 		src = self.source
 
 		src.delete_codepoints(lo, 0, co)
 		src.checkpoint()
 
-	@comethod('cursor', 'delete/following')
-	def c_delete_to_end_of_line(self):
+	@conceptual
+	def cursor_delete_following(self):
 		lo, co = (x.get() for x in self.focus)
 		src = self.source
 		li = src.sole(lo)
@@ -2184,8 +2166,8 @@ class Refraction(CellMatrix):
 		src.delete_codepoints(lo, co, li.ln_length)
 		src.checkpoint()
 
-	@comethod('cursor', 'delete/column')
-	def c_delete_character_column(self, quantity):
+	@conceptual
+	def cursor_delete_column(self, quantity):
 		start, _, stop = self.focus[0].snapshot()
 		co = self.focus[1].get()
 		src = self.source
@@ -2196,17 +2178,17 @@ class Refraction(CellMatrix):
 
 		src.checkpoint()
 
-	@comethod('cursor', 'delete/selected/lines')
 	@comethod('elements', 'delete')
-	def c_delete_selected_lines(self):
+	@conceptual
+	def cursor_delete_selected_lines(self):
 		start, position, stop = self.focus[0].snapshot()
 		src = self.source
 
 		d = src.delete_lines(start, stop)
 		src.checkpoint()
 
-	@comethod('cursor', 'delete/selected/characters')
-	def c_delete_selected_characters(self):
+	@conceptual
+	def cursor_delete_selected_characters(self):
 		src = self.source
 		lo = self.focus[0].get()
 		start, p, stop = self.focus[1].snapshot()
@@ -2214,8 +2196,8 @@ class Refraction(CellMatrix):
 		src.delete_codepoints(lo, start, stop)
 		src.commit()
 
-	@comethod('cursor', 'move/selected/lines/ahead')
-	def c_move_line_range_ahead(self):
+	@conceptual
+	def cursor_move_selected_lines_ahead(self):
 		start, position, stop = self.focus[0].snapshot()
 		src = self.source
 
@@ -2236,8 +2218,8 @@ class Refraction(CellMatrix):
 			position -= vr
 		self.focus[0].restore((position, position-1, position + vr))
 
-	@comethod('cursor', 'move/selected/lines/behind')
-	def c_move_line_range_behind(self):
+	@conceptual
+	def cursor_move_selected_lines_behind(self):
 		start, position, stop = self.focus[0].snapshot()
 		src = self.source
 
@@ -2263,18 +2245,18 @@ class Refraction(CellMatrix):
 
 		dl = src.replicate_lines(lo+offset, start, stop)
 
-	@comethod('cursor', 'copy/selected/lines/ahead')
-	def c_copy_line_range_ahead(self, quantity):
+	@conceptual
+	def cursor_copy_selected_lines_ahead(self, quantity):
 		self.replicate_line_range(+1, quantity)
 		self.source.checkpoint()
 
-	@comethod('cursor', 'copy/selected/lines/behind')
-	def c_copy_line_range_behind(self, quantity):
+	@conceptual
+	def cursor_copy_selected_lines_behind(self, quantity):
 		self.replicate_line_range(+0, quantity)
 		self.source.checkpoint()
 
-	@comethod('cursor', 'substitute/selected/characters')
-	def c_substitute_characters(self):
+	@conceptual
+	def cursor_substitute_selected_characters(self):
 		lo = self.focus[0].get()
 		start, p, stop = self.focus[1].snapshot()
 		src = self.source
@@ -2284,8 +2266,8 @@ class Refraction(CellMatrix):
 
 		self.keyboard.set('insert')
 
-	@comethod('cursor', 'substitute/again')
-	def c_repeat_substitution(self, *, islice=itertools.islice):
+	@conceptual
+	def cursor_substitute_again(self, *, islice=itertools.islice):
 		lo = self.focus[0].get()
 		start, p, stop = self.focus[1].snapshot()
 		src = self.source
@@ -2299,17 +2281,17 @@ class Refraction(CellMatrix):
 
 		self.focus[1].restore((start, start, start + len(last)))
 
-	@comethod('cursor', 'break/line/follow')
-	def c_break_line_follow(self, quantity):
+	@conceptual
+	def cursor_break_line_follow(self, quantity):
 		lo = self.focus[0].get()
-		r = self.c_break_line(quantity)
+		r = self.cursor_break_line(quantity)
 
 		self.focus[0].set(lo + quantity)
 		self.focus[1].set(0)
 		return r
 
-	@comethod('cursor', 'break/line')
-	def c_break_line(self, quantity):
+	@conceptual
+	def cursor_break_line(self, quantity):
 		src = self.source
 		for i in range(quantity):
 			lo = self.focus[0].get()
@@ -2318,8 +2300,8 @@ class Refraction(CellMatrix):
 
 		src.commit()
 
-	@comethod('cursor', 'join/line')
-	def c_join_line(self, quantity):
+	@conceptual
+	def cursor_join_line(self, quantity):
 		lo = self.focus[0].get()
 		co = self.focus[1].get()
 		src = self.source
@@ -2327,8 +2309,8 @@ class Refraction(CellMatrix):
 		d = src.join(lo, quantity)
 		src.commit()
 
-	@comethod('cursor', 'break/line/partial')
-	def c_break_line_partial(self, resource, cursor, quantity=1):
+	@conceptual
+	def cursor_break_line_partial(self, resource, cursor, quantity=1):
 		src = resource
 		iline = cursor[0] + 1
 
@@ -2347,8 +2329,8 @@ class Refraction(CellMatrix):
 				src.insert_codepoints(iline, 0, last_text)
 		src.commit()
 
-	@comethod('cursor', 'join/line/partial')
-	def c_join_line_partial(self, resource, cursor, quantity=1):
+	@conceptual
+	def cursor_join_line_partial(self, resource, cursor, quantity=1):
 		src = resource
 		iline = cursor[0]
 		li = src.sole(iline)
@@ -2364,28 +2346,28 @@ class Refraction(CellMatrix):
 
 	# Modes
 
-	@comethod('cursor', 'transition/control')
-	def c_transition_control(self):
+	@conceptual
+	def cursor_transition_control(self):
 		self.keyboard.set('control')
 
-	@comethod('cursor', 'transition/distribution')
-	def c_modify_distributed(self, session):
+	@conceptual
+	def cursor_transition_distribution(self, session):
 		session.local_modifiers += chr(0x0394)
 
-	@comethod('cursor', 'transition/capture/replace')
-	def c_transition_capture_replace(self):
+	@conceptual
+	def cursor_transition_capture_replace(self):
 		self.keyboard.set('capture-replace')
 
-	@comethod('cursor', 'transition/capture/key')
-	def c_transition_capture_key(self):
+	@conceptual
+	def cursor_transition_capture_key(self):
 		self.keyboard.set('capture-key')
 
-	@comethod('cursor', 'transition/capture/insert')
-	def c_transition_capture_insert(self):
+	@conceptual
+	def cursor_transition_capture_insert(self):
 		self.keyboard.set('capture-insert')
 
 	@comethod('cursor', 'transition/insert/start-of-line')
-	def c_startofline_insert_mode_switch(self):
+	def cursor_transition_insert_start_of_line(self):
 		self.source.checkpoint()
 
 		self.focus[1].set(0)
@@ -2393,7 +2375,7 @@ class Refraction(CellMatrix):
 		self.whence = -2
 
 	@comethod('cursor', 'transition/insert/end-of-line')
-	def c_endofline_insert_mode_switch(self):
+	def cursor_transition_insert_end_of_line(self):
 		self.source.checkpoint()
 
 		lo = self.focus[0].get()
@@ -2402,15 +2384,15 @@ class Refraction(CellMatrix):
 		self.keyboard.set('insert')
 		self.whence = +2
 
-	@comethod('cursor', 'transition/insert')
-	def c_atposition_insert_mode_switch(self):
+	@conceptual
+	def cursor_transition_insert(self):
 		self.source.checkpoint()
 
 		self.keyboard.set('insert')
 		self.whence = 0
 
 	@comethod('cursor', 'transition/insert/start-of-field')
-	def c_fieldend_insert_mode_switch(self):
+	def cursor_transition_insert_start_of_field(self):
 		self.source.checkpoint()
 
 		self.focus[1].move(0, +1)
@@ -2418,19 +2400,19 @@ class Refraction(CellMatrix):
 		self.whence = -1
 
 	@comethod('cursor', 'transition/insert/end-of-field')
-	def c_fieldend_insert_mode_switch(self):
+	def cursor_transition_insert_end_of_field(self):
 		self.source.checkpoint()
 
 		self.focus[1].move(0, -1)
 		self.keyboard.set('insert')
 		self.whence = +1
 
-	@comethod('cursor', 'transition/exit')
-	def c_transition_last_mode(self):
+	@conceptual
+	def cursor_transition_exit(self):
 		self.keyboard.revert()
 
-	@comethod('cursor', 'insert/captured/key')
-	def c_insert_captured_key(self, key, quantity=1):
+	@conceptual
+	def cursor_insert_captured_key(self, key, quantity=1):
 		lo, co = (x.get() for x in self.focus)
 		src = self.source
 		istr = key * quantity
@@ -2442,8 +2424,8 @@ class Refraction(CellMatrix):
 
 		self.keyboard.revert()
 
-	@comethod('cursor', 'annotate/directory')
-	def c_annotate_directory(self, session, prompt, location, content):
+	@conceptual
+	def cursor_annotate_directory(self, session, prompt, location, content):
 		"""
 		# Annotate the cursor with a Directory scan.
 		"""
@@ -2461,8 +2443,8 @@ class Refraction(CellMatrix):
 		self.annotation.configure(self.source)
 		self.keyboard.revert()
 
-	@comethod('cursor', 'annotation/query')
-	def c_directory_annotation_request(self, session, frame, rf, event):
+	@conceptual
+	def cursor_annotate_query(self, session, frame, rf, event):
 		"""
 		# Construct and display the default directory annotation
 		# for the Refraction's syntax type or &.types.Annotation.rotate
@@ -2478,40 +2460,41 @@ class Refraction(CellMatrix):
 
 	for i, (rb, ri) in enumerate(annotations.integer_representations):
 		im = 'annotate/integer/select/' + rb
-		def c_int_annotation(self, *, index=i):
+		def cursor_numeric_annotation(self, *, index=i):
 			self.annotate(annotations.BaseAnnotation(self.focus[1], index=index))
 			self.keyboard.revert()
-		comethod('cursor', im)(c_int_annotation)
+		comethod('cursor', im)(cursor_numeric_annotation)
 
 	for i, (rb, ri) in enumerate(annotations.codepoint_representations):
 		im = 'annotate/codepoint/select/' + rb
-		def c_cp_annotation(self, *, index=i):
+		def cursor_codepoint_annotation(self, *, index=i):
 			self.annotate(annotations.CodepointAnnotation(self.focus[1], index=index))
 			self.keyboard.revert()
-		comethod('cursor', im)(c_cp_annotation)
+		comethod('cursor', im)(cursor_codepoint_annotation)
 
-	@comethod('cursor', 'annotate/integer/color/swatch')
-	def color_annotation(self):
+	@conceptual
+	def cursor_annotate_integer_color_swatch(self):
 		self.annotate(annotations.ColorAnnotation(self.focus[1]))
 		self.keyboard.revert()
 
-	@comethod('cursor', 'annotate/status')
-	def status_annotation(self):
+	@conceptual
+	def cursor_annotate_status(self):
 		self.annotate(annotations.Status('', self.keyboard, self.focus))
 		self.keyboard.revert()
 
-	@comethod('cursor', 'transition/annotation/void')
-	def c_transition_no_such_annotation(self):
+	@conceptual
+	def cursor_transition_annotation_void(self):
 		self.annotate(None)
 		self.keyboard.revert()
 
-	@comethod('cursor', 'transition/annotation/select')
-	def c_transition_capture_insert(self):
+	@conceptual
+	def cursor_transition_annotation_select(self):
 		self.annotate(annotations.Status('view-select', self.keyboard, self.focus))
 		self.keyboard.set('annotations')
 
 	@comethod('elements', 'selectall')
-	def c_select_all_lines(self):
+	@conceptual
+	def cursor_select_all(self):
 		self.focus[0].restore((0, self.focus[0].get(), self.source.ln_count()))
 
 	@comethod('elements', 'undo')
@@ -2524,26 +2507,26 @@ class Refraction(CellMatrix):
 
 	# Clipboard
 
-	@comethod('cursor', 'copy/selected/lines')
-	def c_copy(self, session):
+	@conceptual
+	def cursor_copy_selected_lines(self, session):
 		src = self.source
 		start, position, stop = self.focus[0].snapshot()
 		session.cache = list(src.select(start, stop))
 
-	@comethod('cursor', 'cut/selected/lines')
-	def c_cut(self, session):
-		self.c_copy(session)
-		self.c_delete_selected_lines()
+	@conceptual
+	def cursor_cut_selected_lines(self, session):
+		self.cursor_copy_selected_lines(session)
+		self.cursor_delete_selected_lines()
 
-	@comethod('cursor', 'paste/after')
-	def c_paste_after_line(self, session):
+	@conceptual
+	def cursor_paste_after(self, session):
 		lo = self.focus[0].get()
 		src = self.source
 		src.insert_lines(lo+1, session.cache)
 		src.checkpoint()
 
-	@comethod('cursor', 'paste/before')
-	def c_paste_before_line(self, session):
+	@conceptual
+	def cursor_paste_before(self, session):
 		lo = self.focus[0].get()
 		src = self.source
 		src.insert_lines(lo, session.cache)
@@ -2551,8 +2534,8 @@ class Refraction(CellMatrix):
 
 	# Execute and cancel handling. (Control-C and Return)
 
-	@comethod('cursor', 'substitute/selected/command')
-	def c_dispatch_system_command(self, session, frame):
+	@conceptual
+	def cursor_substitute_selected_command(self, session, frame):
 		src = self.source
 		# Horizontal Range
 		lo, co, lines = self.take_horizontal_range()
@@ -2756,8 +2739,8 @@ class Division(Core):
 
 		self.content.reposition(ca)
 		self.prompt.reposition(pa)
-		self.content.v_compensate()
-		self.prompt.v_compensate()
+		self.content.view_compensate()
+		self.prompt.view_compensate()
 
 		self.prompt.deltas.extend(self.prompt.refresh(0))
 		if pa.lines:
@@ -2800,7 +2783,7 @@ class Division(Core):
 		"""
 
 		for v in self.refractions():
-			yield from v.v_render(slice(0, v.area.lines))
+			yield from v.view_render(slice(0, v.area.lines))
 
 	def refresh(self):
 		"""
@@ -2824,29 +2807,44 @@ class Division(Core):
 	def work_list(self):
 		return list(self.jobs)
 
+	@conceptual
 	def work_suspend(self, negotiable=True):
 		js = list(self.jobs)
 		for work in js:
 			work.suspend()
 		return len(js)
 
+	@conceptual
 	def work_resume(self):
 		js = list(self.jobs)
 		for work in js:
 			work.resume()
 		return len(js)
 
+	@conceptual
 	def work_interrupt(self, negotiable=True):
 		js = list(self.jobs)
 		for work in js:
 			work.interrupt(negotiable)
 		return len(js)
 
+	@conceptual
 	def work_terminate(self, timeout=0):
 		js = list(self.jobs)
 		for work in js:
 			work.terminate(timeout)
 		return len(js)
+
+	@comethod('work', 'list')
+	def list_work(self, control):
+		"""
+		# List the currently executing work associated with the view.
+		"""
+
+		for work in control.work_list():
+			yield work.source[0].relevel(0)
+			for ln in work.source[1:]:
+				yield ln.relevel(1)
 
 	@staticmethod
 	def rl_determine(system, context, path):
@@ -2891,7 +2889,7 @@ class Division(Core):
 
 		# Unconditionally truncate the deltas as revisions usually
 		# cover the interest in past changes.
-		src.d_truncate(quantity=None)
+		src.deltas_truncate(quantity=None)
 
 	@conceptual
 	def location_reset(self, frame, location, content):
@@ -3012,9 +3010,9 @@ class Division(Core):
 
 		# If reporting and the prompt is not visible.
 		if isinstance(rf, Refraction):
-			rf.c_seek_absolute(-1)
-			rf.c_seek_character_last()
-			rf.v_seek_line_last()
+			rf.cursor_seek_absolute(-1)
+			rf.cursor_seek_character_last()
+			rf.view_seek_line_last()
 		self.prompt_update(rf.system, rf.source.origin.ref_context)
 		self.prompt_open(frame, dpath)
 
@@ -3044,6 +3042,40 @@ class Division(Core):
 		return focused
 
 	@instruction
+	def switch_session_log(self, session, frame, ):
+		rf = session.allocate_source_refraction(session.host, session.transcript.origin.ref_path)
+		self.switch_content(rf)
+		rf = self.content
+		l = rf.source.ln_count()
+		rf.focus[0].set(l-1)
+		rf.scroll(lambda x: max(0, l - rf.area.lines))
+
+	@comethod('resource', 'reload')
+	@instruction
+	def reload_resource(self, session, resource):
+		session.sources.delete_resource(resource)
+		self.load_location(session)
+
+	@comethod('resource', 'close')
+	@instruction
+	def discard_resource(self, session, frame, resource):
+		session.sources.delete_resource(resource)
+		devnull = session.host.fs_root@'/dev/null'
+		self.switch_content(session.allocate_source_refraction(session.host, devnull))
+
+	@comethod('resource', 'switch')
+	@instruction
+	def switch_resource(self, session, host, text):
+		if text[:1] == '/':
+			empty = None
+			path = text
+		else:
+			empty, path = text.split('file://')
+
+		rf = session.allocate_source_refraction(host, host.fs_root@path.strip())
+		self.switch_content(rf)
+
+	@instruction
 	def load_location(self, session):
 		# Construct reference and load dependencies.
 		rl_syntax = self.location.forms.lf_fields.separation
@@ -3061,17 +3093,17 @@ class Division(Core):
 
 	@conceptual
 	def location_switch_previous(self, session, quantity=1):
-		if self.location.source.r_switch_revision_previous(quantity=quantity):
+		if self.location.source.switch_revision_previous(quantity=quantity):
 			self.load_location(session)
 
 	@conceptual
 	def location_switch_next(self, session, quantity=1):
-		if self.location.source.r_switch_revision_next(quantity=quantity):
+		if self.location.source.switch_revision_next(quantity=quantity):
 			self.load_location(session)
 
 	@conceptual
 	def location_switch_last(self, session):
-		if self.location.source.r_switch_revision_last():
+		if self.location.source.switch_revision_last():
 			self.load_location(session)
 
 	@comethod('resource', 'select')
@@ -3162,7 +3194,7 @@ class Division(Core):
 
 		# Don't log empty commands.
 		if emptied:
-			return src.r_switch_revision(src.latest)
+			return src.switch_revision(src.latest)
 		elif activated < src.latest:
 			# Copy past command forward.
 			src.revise(copy)
@@ -3191,7 +3223,7 @@ class Division(Core):
 				break
 
 		# Switch to new empty prompt inheriting the context of the activated command.
-		src.r_switch_revision(src.revise(empty))
+		src.switch_revision(src.revise(empty))
 		return activated
 
 	def prompt_update(self, system, path, command=(), space=chr(0x10fa01)):
@@ -3403,14 +3435,14 @@ class Division(Core):
 	def prompt_switch_revision_next(self, frame, quantity=1):
 		self.prompt_open(frame)
 		src = self.prompt.source
-		src.r_switch_revision_next(quantity)
+		src.switch_revision_next(quantity)
 		self.prompt.cursor_select_last_field()
 
 	@conceptual
 	def prompt_switch_revision_previous(self, frame, quantity=1):
 		self.prompt_open(frame)
 		src = self.prompt.source
-		src.r_switch_revision_previous(quantity)
+		src.switch_revision_previous(quantity)
 		self.prompt.cursor_select_last_field()
 
 	@conceptual
@@ -3546,44 +3578,39 @@ class Division(Core):
 		cmd = ["cursor/seek/pattern", ""]
 		self.prompt_prepare_instruction(frame, cmd)
 
-	@comethod('work', 'list')
-	def list_work(self, control):
-		"""
-		# List the currently executing work associated with the view.
-		"""
+	# Redirections to content.
 
-		for work in control.work_list():
-			yield work.source[0].relevel(0)
-			for ln in work.source[1:]:
-				yield ln.relevel(1)
+	@comethod('content', 'view/seek/line/previous/few')
+	def co_seek_line_previous_few(self, quantity=1):
+		return self.content.view_seek_line_previous_few(quantity)
 
-	@comethod('work', 'terminate')
-	def terminate_work(self, control):
-		"""
-		# Request associated work termination.
-		"""
-		control.work_terminate()
+	@comethod('content', 'view/seek/line/next/few')
+	def co_seek_line_next_few(self, quantity=1):
+		return self.content.view_seek_line_next_few(quantity)
 
-	@comethod('work', 'interrupt')
-	def interrupt_work(self, control):
-		"""
-		# Immediately stop associated work.
-		"""
-		control.work_interrupt(True)
+	@comethod('content', 'view/seek/line/first')
+	def co_seek_line_first(self):
+		return self.content.view_seek_line_first()
 
-	@comethod('work', 'suspend')
-	def suspend_work(self, control):
-		"""
-		# Suspend associated work.
-		"""
-		control.work_suspend(True)
+	@comethod('content', 'view/seek/line/last')
+	def co_seek_line_last(self):
+		return self.content.view_seek_line_last()
 
-	@comethod('work', 'resume')
-	def resume_work(self, control):
-		"""
-		# Resume any associated work.
-		"""
-		control.work_resume()
+	@comethod('content', 'view/seek/cell/previous/few')
+	def co_seek_cell_previous_few(self, quantity=1):
+		return self.content.view_seek_cell_previous_few(quantity)
+
+	@comethod('content', 'view/seek/cell/next/few')
+	def co_seek_cell_next_few(self, quantity=1):
+		return self.content.view_seek_cell_next_few(quantity)
+
+	@comethod('content', 'view/seek/cell/first')
+	def co_seek_cell_next_few(self):
+		return self.content.view_seek_cell_first()
+
+	@comethod('content', 'view/seek/cell/last')
+	def co_seek_cell_last(self):
+		return self.content.view_seek_cell_last()
 
 class Frame(Core):
 	"""
@@ -3739,9 +3766,9 @@ class Frame(Core):
 		if rf.reporting(self.prompting):
 			# If reporting and the prompt is not visible.
 			if isinstance(rf, Refraction):
-				rf.c_seek_absolute(-1)
-				rf.c_seek_character_last()
-				rf.v_seek_line_last()
+				rf.cursor_seek_absolute(-1)
+				rf.cursor_seek_character_last()
+				rf.view_seek_line_last()
 			div.prompt_update(rf.system, rf.source.origin.ref_context)
 			div.prompt_open(self, dpath)
 
@@ -3780,7 +3807,7 @@ class Frame(Core):
 		self.focus = self.views[self.paths[key]]
 		self.vertical, self.division = key
 
-	def split_vertical(self, session, vertical, width=0.5, divisions=1):
+	def prepare_vertical_split(self, session, vertical, width=0.5, divisions=1):
 		"""
 		# Replace the &vertical with two. The &width is the fraction of cells
 		# that will be used when allocating space for the new vertical.
@@ -3833,16 +3860,16 @@ class Frame(Core):
 		self.layout = l
 		self.paths = {p: i for i, p in enumerate(l.division_paths())}
 
-	@comethod('frame', 'split/vertical')
-	def f_split_vertical(self, session, dpath, quantity=1):
+	@instruction
+	def split_vertical(self, session, dpath, quantity=1):
 		if not quantity:
 			return
 
-		self.split_vertical(session, dpath[0], divisions=quantity)
+		self.prepare_vertical_split(session, dpath[0], divisions=quantity)
 		self.layout_changed()
-		self.f_refresh()
+		self.refresh()
 
-	def split_horizontal(self, session, vertical, horizontal, divisions=1):
+	def prepare_horizontal_split(self, session, vertical, horizontal, divisions=1):
 		"""
 		# Replace the horiztonal identified by &vertical and &horizontal with &divisions
 		# additional horizontal areas for containing division stacks.
@@ -3896,19 +3923,19 @@ class Frame(Core):
 
 		self.layout = l
 
-	@comethod('frame', 'split/horizontal')
-	def f_split_horizontal(self, session, dpath, quantity=1):
+	@instruction
+	def split_horizontal(self, session, dpath, quantity=1):
 		if not quantity:
 			return
 
-		self.split_horizontal(session, *dpath, divisions=quantity)
+		self.prepare_horizontal_split(session, *dpath, divisions=quantity)
 		self.layout_changed()
-		self.f_refresh()
+		self.refresh()
 
-	@comethod('frame', 'close/horizontal')
-	def f_close_horizontal(self, dpath):
+	@instruction
+	def close_horizontal(self, dpath):
 		if dpath[1] == 0 and len(self.layout.divisions[dpath[0]]) == 1:
-			return self.f_close_vertical(dpath)
+			return self.close_vertical(dpath)
 
 		di = self.paths[dpath]
 		ds = slice(di, di + 1)
@@ -3930,10 +3957,10 @@ class Frame(Core):
 
 		self.layout_changed()
 		self.refocus()
-		self.f_refresh()
+		self.refresh()
 
-	@comethod('frame', 'close/vertical')
-	def f_close_vertical(self, dpath):
+	@instruction
+	def close_vertical(self, dpath):
 		di = self.paths[(dpath[0], 0)]
 		dc = len(self.layout.divisions[dpath[0]])
 		ds = slice(di, di + dc)
@@ -3955,7 +3982,7 @@ class Frame(Core):
 
 		self.layout_changed()
 		self.refocus()
-		self.f_refresh()
+		self.refresh()
 
 	def resize_vertical_width(self, vertical, width):
 		"""
@@ -4009,21 +4036,24 @@ class Frame(Core):
 
 		self.layout = self.layout.resize_vertical_width(vertical, width)
 
-	@comethod('frame', 'set/vertical/width')
-	def f_set_vertical_width_value(self, dpath, quantity=0):
+	@instruction
+	def set_vertical_width(self, dpath, quantity=0):
 		self.resize_vertical_width(dpath[0], quantity)
 		self.layout_moved()
-		self.f_refresh()
+		self.refresh()
 
-	@comethod('frame', 'increase/vertical/width')
-	@comethod('frame', 'set/vertical/width/delta')
-	def f_set_vertical_width_delta(self, dpath, quantity=0):
+	@instruction
+	def set_vertical_width_delta(self, dpath, quantity=0):
 		size = self.layout.verticals[dpath[0]].span + quantity
-		self.f_set_vertical_width_value(dpath, size)
+		self.set_vertical_width(dpath, size)
 
-	@comethod('frame', 'decrease/vertical/width')
-	def f_decrease_vertical_width(self, dpath, quantity=1):
-		return self.f_set_vertical_width_delta(dpath, -quantity)
+	@instruction
+	def increase_vertical_width(self, dpath, quantity=1):
+		return self.set_vertical_width_delta(dpath, +quantity)
+
+	@instruction
+	def decrease_vertical_width(self, dpath, quantity=1):
+		return self.set_vertical_width_delta(dpath, -quantity)
 
 	def resize_horizontal_height(self, vertical, horizontal, height):
 		"""
@@ -4058,25 +4088,28 @@ class Frame(Core):
 
 		self.layout = nl
 
-	@comethod('frame', 'set/horizontal/height')
-	def f_set_horizontal_height_value(self, dpath, quantity=0):
+	@instruction
+	def set_horizontal_height(self, dpath, quantity=0):
 		self.resize_horizontal_height(*dpath, quantity)
 		self.layout_moved()
-		self.f_refresh()
+		self.refresh()
 
-	@comethod('frame', 'increase/horizontal/height')
-	@comethod('frame', 'set/horizontal/height/delta')
-	def f_set_horizontal_height_delta(self, dpath, quantity=0):
+	@instruction
+	def set_horizontal_height_delta(self, dpath, quantity=0):
 		v, h = dpath
 		size = self.layout.divisions[v][h].lines + quantity
-		self.f_set_horizontal_height_value(dpath, size)
+		self.set_horizontal_height(dpath, size)
 
-	@comethod('frame', 'decrease/horizontal/height')
-	def f_decrease_horizontal_height(self, dpath, quantity=1):
-		return self.f_set_horizontal_height_delta(dpath, -quantity)
+	@instruction
+	def increase_horizontal_height(self, dpath, quantity=1):
+		return self.set_horizontal_height_delta(dpath, +quantity)
 
-	@comethod('frame', 'equalize/vertical/width')
-	def f_equalize_verticals(self, dpath):
+	@instruction
+	def decrease_horizontal_height(self, dpath, quantity=1):
+		return self.set_horizontal_height_delta(dpath, -quantity)
+
+	@instruction
+	def equalize_vertical_width(self, dpath):
 		if self.layout_fractions is None:
 			self.layout_fractions = self.relative_dimensions()
 
@@ -4084,10 +4117,10 @@ class Frame(Core):
 		self.layout_fractions = [(vf, x[1]) for x in self.layout_fractions]
 
 		self.scale_divisions(self.area, force=True)
-		self.f_refresh()
+		self.refresh()
 
-	@comethod('frame', 'equalize/horizontal/height')
-	def f_equalize_horizontals(self, dpath):
+	@instruction
+	def equalize_horizontal_height(self, dpath):
 		if self.layout_fractions is None:
 			self.layout_fractions = self.relative_dimensions()
 
@@ -4097,7 +4130,7 @@ class Frame(Core):
 		self.layout_fractions[v] = (vf, [1.0 / nd] * nd)
 
 		self.scale_divisions(self.area, force=True)
-		self.f_refresh()
+		self.refresh()
 
 	def restore(self, area, widths, heights):
 		"""
@@ -4109,8 +4142,8 @@ class Frame(Core):
 		if not self.stacks:
 			self.stacks = [list() for x in range(self.layout.total_divisions)]
 
-	@comethod('frame', 'refresh/division/images')
-	def f_refresh_views(self):
+	@instruction
+	def refresh_views(self):
 		"""
 		# Refresh the division images.
 		"""
@@ -4118,13 +4151,13 @@ class Frame(Core):
 		for div in self.views:
 			self.deltas.extend(div.refresh())
 
-	@comethod('frame', 'refresh')
-	def f_refresh(self):
+	@instruction
+	def refresh(self):
 		"""
 		# Refresh the view images and borders of the divisions.
 		"""
 
-		self.f_refresh_views()
+		self.refresh_views()
 		self.deltas.extend(self.render_layout())
 
 	def resize(self, area):
@@ -4133,7 +4166,7 @@ class Frame(Core):
 		"""
 
 		self.scale_divisions(area)
-		self.f_refresh()
+		self.refresh()
 
 	def switch_division(self, dpath):
 		"""
@@ -4222,7 +4255,7 @@ class Frame(Core):
 		"""
 
 		for v in ichain(div.refractions() for div in self.views):
-			yield from v.v_render(slice(0, v.area.lines))
+			yield from v.view_render(slice(0, v.area.lines))
 
 		yield from self.render_layout()
 
@@ -4252,7 +4285,7 @@ class Frame(Core):
 
 		return dpath
 
-	@comethod('frame', 'refocus')
+	@instruction
 	def refocus(self):
 		"""
 		# Adjust for a focus change.
@@ -4329,16 +4362,16 @@ class Frame(Core):
 			picell = Glyph(textcolor=ccell.cellcolor, codepoint=ord(ic))
 			yield vstat.area.__class__(y, x, 1, 1), (picell,)
 
-	@comethod('frame', 'switch/division/next')
-	def f_switch_view_next(self, dpath, quantity=1):
+	@instruction
+	def switch_division_next(self, dpath, quantity=1):
 		self.switch_division((dpath[0], dpath[1] + quantity))
 
-	@comethod('frame', 'switch/division/previous')
-	def f_switch_view_previous(self, dpath, quantity=1):
+	@instruction
+	def switch_division_previous(self, dpath, quantity=1):
 		self.switch_division((dpath[0], dpath[1] - quantity))
 
-	@comethod('frame', 'switch/division/above')
-	def f_switch_view_above(self, stack, quantity=1):
+	@instruction
+	def switch_division_above(self, stack, quantity=1):
 		dstack = self.stacks[stack]
 		level = dstack.index(self.views[stack])
 
@@ -4346,8 +4379,8 @@ class Frame(Core):
 		if ci < len(dstack) and ci != level:
 			self.switch_level(stack, ci)
 
-	@comethod('frame', 'switch/division/below')
-	def f_switch_view_below(self, stack, quantity=1):
+	@instruction
+	def switch_division_below(self, stack, quantity=1):
 		dstack = self.stacks[stack]
 		level = dstack.index(self.views[stack])
 
@@ -4355,8 +4388,8 @@ class Frame(Core):
 		if ci >= 0 and ci != level:
 			self.switch_level(stack, ci)
 
-	@comethod('frame', 'close/division')
-	def f_close_view(self, session, stack, level, quantity=1):
+	@instruction
+	def close_division(self, session, stack, level, quantity=1):
 		dstack = self.stacks[stack]
 		divs = dstack[level:level+quantity]
 		del dstack[level:level+quantity]
@@ -4393,8 +4426,8 @@ class Frame(Core):
 		dstack.append(division)
 		return len(dstack) - 1
 
-	@comethod('frame', 'select/absolute')
-	def f_select_absolute(self, cellstatus):
+	@instruction
+	def select_absolute(self, cellstatus):
 		ay, ax = cellstatus
 		da, div, trf = self.target(ay, ax)
 

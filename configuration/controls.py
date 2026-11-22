@@ -127,8 +127,8 @@ for mode in (control, insert):
 	a((']', km_location, km_control), 'resource/switch/revision/next')
 
 	# Frame control.
-	a(('[', km_shift, km_system), 'screen/previous/frame')
-	a((']', km_shift, km_system), 'screen/next/frame')
+	a(('[', km_shift, km_system), 'screen/switch/frame/previous')
+	a((']', km_shift, km_system), 'screen/switch/frame/next')
 	a(('n', km_shift, km_system), 'screen/create/frame')
 	a(('n', km_control, km_system), 'screen/copy/frame')
 	a(('w', km_shift, km_system), 'screen/close/frame')
@@ -165,8 +165,8 @@ for mode in (control, insert):
 	a((0x21F1, km_control), 'content/view/seek/cell/first')
 	a((0x21F2, km_control), 'content/view/seek/cell/last')
 
-	a((0x21E5), 'cursor/insert/indentation')
-	a((0x21E5, km_shift), 'cursor/delete/indentation')
+	a((0x21E5), 'cursor/increase/indentation')
+	a((0x21E5, km_shift), 'cursor/decrease/indentation')
 
 	# Division levels and location histories.
 	a((0x21E5, km_meta), 'frame/switch/division/next')
@@ -175,13 +175,16 @@ for mode in (control, insert):
 	a(('j', km_meta), 'frame/switch/division/below')
 	a(('w', km_meta), 'frame/close/division')
 
-	a((0x21E5, km_void, km_d), 'cursor/insert/indentation/selected')
-	a((0x21E5, km_shift, km_d), 'cursor/delete/indentation/selected')
+	a((0x21E5, km_void, km_d), 'cursor/increase/indentation/selected')
+	a((0x21E5, km_shift, km_d), 'cursor/decrease/indentation/selected')
 
 if 'controls':
 	mode = control
 	a(("-4"), 'reflection/transition/relay')
 	a(("-5"), 'session/ineffective')
+
+	a(('r', km_meta, km_control), 'division/reload/resource')
+	a(('w', km_meta, km_control), 'division/discard/resource')
 
 	a((k_return, km_writing, km_shift), 'cursor/seek/void/line/previous')
 	a((k_return, km_writing), 'cursor/seek/void/line/next')
@@ -232,7 +235,7 @@ if 'controls':
 	a(('l'), 'cursor/select/indentation')
 	a(('l', km_shift), 'cursor/select/indentation/level')
 	a(('l', km_control), 'location/edit')
-	a(('l', km_meta, km_control), 'session/open/log')
+	a(('l', km_meta, km_control), 'division/switch/session/log')
 
 	a(('m'), 'cursor/move/selected/lines/ahead')
 	a(('m', km_shift), 'cursor/move/selected/lines/behind')
@@ -257,7 +260,7 @@ if 'controls':
 	a(('r', km_shift, km_d), 'cursor/swap/case/selected/characters')
 	a(('r', km_control), 'prompt/prepare/replace')
 	a(('r', km_meta), 'view/refresh')
-	a(('r', km_meta, km_shift), 'view/transmit')
+	a(('r', km_meta, km_shift), 'view/transmit/image')
 
 	a(('/', km_meta, km_shift), 'view/status')
 	a(('/', km_meta, km_shift, km_control), 'cursor/status')
@@ -268,8 +271,8 @@ if 'controls':
 
 	a(('v'), 'cursor/transition/annotation/select')
 	a(('v', km_shift), 'cursor/annotation/rotate')
-	a(('v', km_control), 'cursor/zero/indentation')
-	a(('v', km_control, km_d), 'cursor/zero/indentation/selected')
+	a(('v', km_control), 'cursor/delete/indentation')
+	a(('v', km_control, km_d), 'cursor/delete/indentation/selected')
 	a(('v', km_meta), 'cursor/paste/after')
 	a(('v', km_meta, km_shift), 'cursor/paste/before')
 
@@ -312,7 +315,7 @@ if 'inserts':
 	mode = insert
 
 	a((k_return, km_writing), 'cursor/break/line/follow')
-	a((k_space, km_shift), 'cursor/insert/escaped-space')
+	a((k_space, km_shift), 'cursor/insert/escaped/space')
 
 	a(('a', km_control), 'cursor/seek/character/first')
 	a(('c', km_control), 'cursor/abort')

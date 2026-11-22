@@ -783,7 +783,7 @@ class Session(Core):
 			f = self.frames[fi]
 			f.align_stacks(stacks, divcount, null)
 			f.attach_divisions((vi, di), levels, (smap(self.divide, stack) for stack in stacks))
-			f.f_refresh()
+			f.refresh()
 
 		self.device.update_frame_list(*[x.title or f"Frame {x.index+1}" for x in self.frames])
 
@@ -862,11 +862,6 @@ class Session(Core):
 		with open(self.origin.ref_identity, 'w') as f:
 			f.write(session_str)
 		return self.origin
-
-	def chresource(self, frame, path):
-		dpath = (frame.vertical, frame.division)
-		div = self.divide(path)
-		return frame.attach(dpath, div.content)
 
 	def error(self, context, exception):
 		"""
@@ -978,7 +973,8 @@ class Session(Core):
 
 		args = ga(method).args
 		for x in range(1, len(args)):
-			yield selectors[args[x]]
+			if args[x] in selectors:
+				yield selectors[args[x]]
 	del airs
 
 	@classmethod
@@ -1089,7 +1085,7 @@ class Session(Core):
 
 		# Enqueue restoration.
 		rc = delta.Update(status.ln_cursor_offset, "", "", 0)
-		view.deltas.extend(view.v_update(rc))
+		view.deltas.extend(view.view_update(rc))
 
 	def interact(self):
 		"""
@@ -1107,7 +1103,7 @@ class Session(Core):
 				last_frame = self.focus
 				last_div = last_frame.focus
 				last_view = last_div.focus
-				lv_status = last_view.v_status(self, self.keyboard.mapping)
+				lv_status = last_view.view_status(self, self.keyboard.mapping)
 
 				for ds in self.cycle():
 					self.dispatch_delta(ds)
@@ -1115,7 +1111,7 @@ class Session(Core):
 				next_frame = self.focus
 				next_div = next_frame.focus
 				next_view = next_div.focus
-				nv_status = next_view.v_status(self, self.keyboard.mapping)
+				nv_status = next_view.view_status(self, self.keyboard.mapping)
 
 				new = dict(next_frame.indicate(nv_status))
 				restore = [(area, self.device.screen.select(area)) for area in new]
@@ -1130,8 +1126,8 @@ class Session(Core):
 				# and a partial or corrupt snapshot is not being written.
 				self.store()
 
-	@comethod('session', 'synchronize')
-	def integrate(self):
+	@instruction
+	def synchronize(self):
 		"""
 		# Process pending I/O events for display representation.
 
@@ -1180,58 +1176,32 @@ class Session(Core):
 	def relay_status(clock, monitors, transfers, link, elapse=elapse_monitors):
 		transfers.append((elapse, (list(monitors), clock())))
 
-	@comethod('session', 'ineffective')
-	def s_operation_not_found(self):
+	@instruction
+	def ineffective(self):
 		pass
 
-	@comethod('session', 'terminal/focus/gained')
-	def s_application_focused(self):
-		pass
-
-	@comethod('session', 'terminal/focus/lost')
-	def s_application_switched(self):
-		pass
-
-	@comethod('session', 'close')
-	def close_session(self):
+	@instruction
+	def close(self):
 		raise SystemExit(0)
 
-	@comethod('session', 'save')
-	def save_session_snapshot(self):
+	@instruction
+	def save(self):
 		self.store()
 
-	@comethod('session', 'reset')
-	def load_session_snapshot(self):
+	@instruction
+	def reset(self):
 		self.load()
 
-	@comethod('resource', 'close')
-	def s_close_resource(self, frame, resource):
-		self.sources.delete_resource(resource)
-		devnull = resource.origin.ref_path@'/dev/null'
-		self.chresource(frame, devnull)
-		self.keyboard.set('control')
-		frame.refocus()
+	@conceptual
+	def screen_focus_acquired(self):
+		pass
 
-	@comethod('resource', 'reload')
-	def s_reload_resource(self, frame, resource):
-		"""
-		# Remove the resource from the session releasing any associated memory.
-		"""
+	@conceptual
+	def screen_focus_lost(self):
+		pass
 
-		self.sources.delete_resource(resource)
-		self.chresource(frame, resource.origin.ref_path)
-		self.keyboard.set('control')
-		frame.refocus()
-
-	@comethod('resource', 'switch')
-	def s_switch_resource(self, frame, resource, text):
-		empty, path = text.split('file://')
-		self.chresource(frame, resource.origin.ref_path@(path.strip()))
-		self.keyboard.set('control')
-		frame.refocus()
-
-	@comethod('screen', 'resize')
-	def S_resize(self):
+	@conceptual
+	def screen_resize(self):
 		"""
 		# Device screen area changed.
 		"""
@@ -1242,14 +1212,14 @@ class Session(Core):
 		for frame in self.frames:
 			frame.resize(new)
 
-		self.focus.f_refresh()
+		self.focus.refresh()
 
-	@comethod('screen', 'refresh')
-	def refresh(self, frame):
-		frame.f_refresh()
+	@conceptual
+	def screen_refresh(self, frame):
+		frame.refresh()
 
-	@comethod('screen', 'create/frame')
-	def s_create_frame(self):
+	@conceptual
+	def screen_create_frame(self):
 		null = self.host.fs_pwd()@'/dev/null'
 		area = self.device.screen.area
 		fi = self.allocate_frame(area, [area.span - 2], [[area.lines - 2]])
@@ -1259,11 +1229,11 @@ class Session(Core):
 		stacks = [[self.divide(null)] for i in range(c)]
 		f.attach_divisions((0, 0), [0] * c, stacks)
 
-		f.f_refresh()
+		f.refresh()
 		self.reframe(fi)
 
-	@comethod('screen', 'copy/frame')
-	def s_copy_frame(self, frame):
+	@conceptual
+	def screen_copy_frame(self, frame):
 		l = frame.layout
 		divs = [[a.lines for a in d] for d in l.divisions]
 		fi = self.allocate_frame(frame.area, [a.span for a in l.verticals], divs)
@@ -1276,41 +1246,28 @@ class Session(Core):
 		]
 		f.attach_divisions((frame.vertical, frame.division), [0] * c, stack_replicas)
 
-		f.f_refresh()
+		f.refresh()
 		self.reframe(fi)
 
-	@comethod('screen', 'close/frame')
-	def s_close_frame(self):
+	@conceptual
+	def screen_close_frame(self):
 		self.release_frame(self.frame)
 
-	@comethod('screen', 'switch/frame')
-	def s_switch_frame(self, quantity):
+	@conceptual
+	def screen_switch_frame(self, quantity):
 		return self.reframe(quantity - 1)
 
-	@comethod('screen', 'switch/frame/constant')
-	def s_switch_frame_c(self, *index):
-		return self.s_switch_frame(int(index[0]))
+	@conceptual
+	def screen_switch_frame_constant(self, *index):
+		return self.screen_switch_frame(int(index[0]))
 
-	@comethod('screen', 'previous/frame')
-	def s_frame_switch_previous(self, quantity=1):
+	@conceptual
+	def screen_switch_frame_previous(self, quantity=1):
 		self.reframe(self.frame - quantity)
 
-	@comethod('screen', 'next/frame')
-	def s_frame_switch_next(self, quantity=1):
+	@conceptual
+	def screen_switch_frame_next(self, quantity=1):
 		self.reframe(self.frame + quantity)
-
-	@comethod('session', 'open/log')
-	def open_session_log(self):
-		frame = self.focus
-		div = self.chresource(frame, self.transcript.origin.ref_path)
-		frame.refocus()
-		l = rf.source.ln_count()
-		rf = div.content
-		rf.focus[0].set(l-1)
-		rf.scroll(lambda x: max(0, l - rf.area.lines))
-		assert rf is self.focus.focus.focus
-		assert rf.frame_visible == True
-		assert rf.source is session.transcript
 
 	@staticmethod
 	def _frame_status_modifiers(focus):
@@ -1323,8 +1280,8 @@ class Session(Core):
 		v = focus['view']
 		return f.status_modifiers((f.vertical, f.division), v)
 
-	@comethod('session', 'maintenance')
-	def s_maintenance(self):
+	@instruction
+	def maintenance(self):
 		import sys
 		def countshared(counted, ob, *, id=id, getsizeof=sys.getsizeof):
 			# Track using the id so that unhashable objects may be tracked,
@@ -1341,8 +1298,8 @@ class Session(Core):
 			before = sum(map(count, src.usage()))
 
 			# Keep eight deltas and reformat resource's storage.
-			src.d_truncate(-8)
-			src.r_repartition()
+			src.deltas_truncate(-8)
+			src.repartition()
 
 			count = tools.partial(countshared, set())
 			after = sum(map(count, src.usage()))
@@ -1364,11 +1321,11 @@ class Session(Core):
 
 				# Keep eight deltas and reformat resource's storage.
 				rl.source.limit_revisions(self.prompting.pg_limit)
-				rl.source.d_truncate(-4)
-				rl.source.r_repartition()
+				rl.source.deltas_truncate(-4)
+				rl.source.repartition()
 				pg.source.limit_revisions(self.prompting.pg_limit)
-				pg.source.d_truncate(-4)
-				pg.source.r_repartition()
+				pg.source.deltas_truncate(-4)
+				pg.source.repartition()
 
 				rl_count = tools.partial(countshared, set())
 				pg_count = tools.partial(countshared, set())
@@ -1380,29 +1337,14 @@ class Session(Core):
 		self.log(f"{rl_delta:+9.1f}KB: Locations")
 		self.log(f"{pg_delta:+9.1f}KB: Prompts")
 
-	@comethod('session', 'trace/instructions')
-	def s_toggle_trace(self):
+	@instruction
+	def trace_instructions(self):
 		if self.trace is self.discard:
 			del self.trace
 			self.log("Instruction tracing enabled.")
 		else:
 			self.trace = self.discard
 			self.log("Instruction tracing disabled.")
-
-	@comethod('elements', 'select')
-	def c_transmit_selected(self):
-		rf = self.focus.focus.focus
-		codec = rf.forms.lf_codec
-		lform = rf.forms.lf_lines
-
-		if rf.focus[0].magnitude > 0:
-			# Vertical Range
-			ilines = lform.sequence((ln.ln_level, ln.ln_content) for ln in rf.vertical_selection_text())
-		else:
-			ilines = [rf.horizontal_selection_text()]
-
-		ibytes = codec.sequence(ilines)
-		self.device.transmit(b''.join(ibytes))
 
 restricted = {
 	'--trace-instructions': ('set-add', 'instructions', 'traces'),
@@ -1581,7 +1523,7 @@ def main(inv:process.Invocation) -> process.Exit:
 		stacks = [[session.divide(wd@filepath)] for filepath in ['/dev/null']]
 		levels = [0] * len(stacks)
 		f.attach_divisions((0, 0), levels, stacks)
-		f.f_refresh()
+		f.refresh()
 		session.reframe(fi)
 		session.frames_restored = True
 

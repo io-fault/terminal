@@ -179,12 +179,12 @@ class Display(IO):
 
 				if src.lines == 0:
 					if src.span == 0:
-						self.target.v_dispatch_image()
+						self.target.view_dispatch_image()
 					elif src.span == 2:
-						self.target.v_synchronize()
+						self.target.view_synchronize()
 				else:
 					# replicate cells
-					self.target.v_replicate_cells(dst, src)
+					self.target.view_replicate_cells(dst, src)
 
 				continue
 			elif len(self.state) < self.screen_size:
@@ -197,7 +197,7 @@ class Display(IO):
 			del self.state[:self.screen_size]
 			self.screen_size = None
 
-			self.target.v_integrate_display_delta(sa, cells)
+			self.target.integrate_display_delta(sa, cells)
 
 	def final(self, error=None):
 		self.target.display_closed()
@@ -1274,9 +1274,9 @@ class Host(Context):
 
 		work.session.trace(phy, isrc, itype, mpath, op)
 		r = op(*(x(work.session, focus, '') for x in sels), *args) # Prompt instruction.
-		if r not in {None, True, False}:
+		if r not in {None, True, False} and not isinstance(r, int):
 			# Line insertion.
-			div.content.source.insert_lines(content.coordinates()[0], r)
+			div.content.source.insert_lines(div.content.coordinates()[0], r)
 			div.content.source.checkpoint()
 
 		return True
