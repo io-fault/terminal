@@ -1094,32 +1094,32 @@ class Resource(types.Core):
 
 		return None
 
-	@comethod('deltas', 'undo')
-	def d_undo(self, quantity=1):
+	@conceptual
+	def deltas_undo(self, quantity=1):
 		self.undo(quantity)
 
-	@comethod('deltas', 'redo')
-	def d_redo(self, quantity=1):
+	@conceptual
+	def deltas_redo(self, quantity=1):
 		self.redo(quantity)
 
-	@comethod('deltas', 'truncate')
-	def d_truncate(self, quantity=None):
+	@conceptual
+	def deltas_truncate(self, quantity=None):
 		self.modifications.truncate(quantity)
 		rv = self.modifications.snapshot()
 		for rf in self.views:
 			rf.version = rv
 
-	@comethod('resource', 'repartition')
-	def r_repartition(self):
+	@instruction
+	def repartition(self):
 		self.elements.partition()
 
-	@comethod('resource', 'save')
-	def r_save(self, rl_syntax, session, content):
+	@instruction
+	def save(self, rl_syntax, session, content):
 		system, fspath = rl_syntax.location_path()
 		return system.store_resource(session.log, content.source, content)
 
-	@comethod('resource', 'copy')
-	def r_copy_resource(self, log, text, system, files):
+	@instruction
+	def copy(self, log, text, system, files):
 		url = text
 		if not url.startswith('/'):
 			raise ValueError("not a filesystem path: " + url) # Expects an absolute path.

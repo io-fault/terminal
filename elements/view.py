@@ -2924,7 +2924,7 @@ class Division(Core):
 
 		# Unconditionally truncate the deltas as revisions usually
 		# cover the interest in past changes.
-		src.d_truncate(quantity=None)
+		src.deltas_truncate(quantity=None)
 
 	@conceptual
 	def location_reset(self, frame, location, content):

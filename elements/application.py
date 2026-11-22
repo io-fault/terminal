@@ -1298,8 +1298,8 @@ class Session(Core):
 			before = sum(map(count, src.usage()))
 
 			# Keep eight deltas and reformat resource's storage.
-			src.d_truncate(-8)
-			src.r_repartition()
+			src.deltas_truncate(-8)
+			src.repartition()
 
 			count = tools.partial(countshared, set())
 			after = sum(map(count, src.usage()))
@@ -1321,11 +1321,11 @@ class Session(Core):
 
 				# Keep eight deltas and reformat resource's storage.
 				rl.source.limit_revisions(self.prompting.pg_limit)
-				rl.source.d_truncate(-4)
-				rl.source.r_repartition()
+				rl.source.deltas_truncate(-4)
+				rl.source.repartition()
 				pg.source.limit_revisions(self.prompting.pg_limit)
-				pg.source.d_truncate(-4)
-				pg.source.r_repartition()
+				pg.source.deltas_truncate(-4)
+				pg.source.repartition()
 
 				rl_count = tools.partial(countshared, set())
 				pg_count = tools.partial(countshared, set())
