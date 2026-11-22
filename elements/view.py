@@ -3808,7 +3808,7 @@ class Frame(Core):
 		self.focus = self.views[self.paths[key]]
 		self.vertical, self.division = key
 
-	def split_vertical(self, session, vertical, width=0.5, divisions=1):
+	def prepare_vertical_split(self, session, vertical, width=0.5, divisions=1):
 		"""
 		# Replace the &vertical with two. The &width is the fraction of cells
 		# that will be used when allocating space for the new vertical.
@@ -3861,16 +3861,16 @@ class Frame(Core):
 		self.layout = l
 		self.paths = {p: i for i, p in enumerate(l.division_paths())}
 
-	@comethod('frame', 'split/vertical')
-	def f_split_vertical(self, session, dpath, quantity=1):
+	@instruction
+	def split_vertical(self, session, dpath, quantity=1):
 		if not quantity:
 			return
 
-		self.split_vertical(session, dpath[0], divisions=quantity)
+		self.prepare_vertical_split(session, dpath[0], divisions=quantity)
 		self.layout_changed()
 		self.refresh()
 
-	def split_horizontal(self, session, vertical, horizontal, divisions=1):
+	def prepare_horizontal_split(self, session, vertical, horizontal, divisions=1):
 		"""
 		# Replace the horiztonal identified by &vertical and &horizontal with &divisions
 		# additional horizontal areas for containing division stacks.
@@ -3924,19 +3924,19 @@ class Frame(Core):
 
 		self.layout = l
 
-	@comethod('frame', 'split/horizontal')
-	def f_split_horizontal(self, session, dpath, quantity=1):
+	@instruction
+	def split_horizontal(self, session, dpath, quantity=1):
 		if not quantity:
 			return
 
-		self.split_horizontal(session, *dpath, divisions=quantity)
+		self.prepare_horizontal_split(session, *dpath, divisions=quantity)
 		self.layout_changed()
 		self.refresh()
 
-	@comethod('frame', 'close/horizontal')
-	def f_close_horizontal(self, dpath):
+	@instruction
+	def close_horizontal(self, dpath):
 		if dpath[1] == 0 and len(self.layout.divisions[dpath[0]]) == 1:
-			return self.f_close_vertical(dpath)
+			return self.close_vertical(dpath)
 
 		di = self.paths[dpath]
 		ds = slice(di, di + 1)
@@ -3960,8 +3960,8 @@ class Frame(Core):
 		self.refocus()
 		self.refresh()
 
-	@comethod('frame', 'close/vertical')
-	def f_close_vertical(self, dpath):
+	@instruction
+	def close_vertical(self, dpath):
 		di = self.paths[(dpath[0], 0)]
 		dc = len(self.layout.divisions[dpath[0]])
 		ds = slice(di, di + dc)
@@ -4037,21 +4037,24 @@ class Frame(Core):
 
 		self.layout = self.layout.resize_vertical_width(vertical, width)
 
-	@comethod('frame', 'set/vertical/width')
-	def f_set_vertical_width_value(self, dpath, quantity=0):
+	@instruction
+	def set_vertical_width(self, dpath, quantity=0):
 		self.resize_vertical_width(dpath[0], quantity)
 		self.layout_moved()
 		self.refresh()
 
-	@comethod('frame', 'increase/vertical/width')
-	@comethod('frame', 'set/vertical/width/delta')
-	def f_set_vertical_width_delta(self, dpath, quantity=0):
+	@instruction
+	def set_vertical_width_delta(self, dpath, quantity=0):
 		size = self.layout.verticals[dpath[0]].span + quantity
-		self.f_set_vertical_width_value(dpath, size)
+		self.set_vertical_width(dpath, size)
 
-	@comethod('frame', 'decrease/vertical/width')
-	def f_decrease_vertical_width(self, dpath, quantity=1):
-		return self.f_set_vertical_width_delta(dpath, -quantity)
+	@instruction
+	def increase_vertical_width(self, dpath, quantity=1):
+		return self.set_vertical_width_delta(dpath, +quantity)
+
+	@instruction
+	def decrease_vertical_width(self, dpath, quantity=1):
+		return self.set_vertical_width_delta(dpath, -quantity)
 
 	def resize_horizontal_height(self, vertical, horizontal, height):
 		"""
@@ -4086,25 +4089,28 @@ class Frame(Core):
 
 		self.layout = nl
 
-	@comethod('frame', 'set/horizontal/height')
-	def f_set_horizontal_height_value(self, dpath, quantity=0):
+	@instruction
+	def set_horizontal_height(self, dpath, quantity=0):
 		self.resize_horizontal_height(*dpath, quantity)
 		self.layout_moved()
 		self.refresh()
 
-	@comethod('frame', 'increase/horizontal/height')
-	@comethod('frame', 'set/horizontal/height/delta')
-	def f_set_horizontal_height_delta(self, dpath, quantity=0):
+	@instruction
+	def set_horizontal_height_delta(self, dpath, quantity=0):
 		v, h = dpath
 		size = self.layout.divisions[v][h].lines + quantity
-		self.f_set_horizontal_height_value(dpath, size)
+		self.set_horizontal_height(dpath, size)
 
-	@comethod('frame', 'decrease/horizontal/height')
-	def f_decrease_horizontal_height(self, dpath, quantity=1):
-		return self.f_set_horizontal_height_delta(dpath, -quantity)
+	@instruction
+	def increase_horizontal_height(self, dpath, quantity=1):
+		return self.set_horizontal_height_delta(dpath, +quantity)
 
-	@comethod('frame', 'equalize/vertical/width')
-	def f_equalize_verticals(self, dpath):
+	@instruction
+	def decrease_horizontal_height(self, dpath, quantity=1):
+		return self.set_horizontal_height_delta(dpath, -quantity)
+
+	@instruction
+	def equalize_vertical_width(self, dpath):
 		if self.layout_fractions is None:
 			self.layout_fractions = self.relative_dimensions()
 
@@ -4114,8 +4120,8 @@ class Frame(Core):
 		self.scale_divisions(self.area, force=True)
 		self.refresh()
 
-	@comethod('frame', 'equalize/horizontal/height')
-	def f_equalize_horizontals(self, dpath):
+	@instruction
+	def equalize_horizontal_height(self, dpath):
 		if self.layout_fractions is None:
 			self.layout_fractions = self.relative_dimensions()
 
@@ -4137,8 +4143,8 @@ class Frame(Core):
 		if not self.stacks:
 			self.stacks = [list() for x in range(self.layout.total_divisions)]
 
-	@comethod('frame', 'refresh/division/images')
-	def f_refresh_views(self):
+	@instruction
+	def refresh_views(self):
 		"""
 		# Refresh the division images.
 		"""
@@ -4152,7 +4158,7 @@ class Frame(Core):
 		# Refresh the view images and borders of the divisions.
 		"""
 
-		self.f_refresh_views()
+		self.refresh_views()
 		self.deltas.extend(self.render_layout())
 
 	def resize(self, area):
@@ -4280,7 +4286,7 @@ class Frame(Core):
 
 		return dpath
 
-	@comethod('frame', 'refocus')
+	@instruction
 	def refocus(self):
 		"""
 		# Adjust for a focus change.
@@ -4357,16 +4363,16 @@ class Frame(Core):
 			picell = Glyph(textcolor=ccell.cellcolor, codepoint=ord(ic))
 			yield vstat.area.__class__(y, x, 1, 1), (picell,)
 
-	@comethod('frame', 'switch/division/next')
-	def f_switch_view_next(self, dpath, quantity=1):
+	@instruction
+	def switch_division_next(self, dpath, quantity=1):
 		self.switch_division((dpath[0], dpath[1] + quantity))
 
-	@comethod('frame', 'switch/division/previous')
-	def f_switch_view_previous(self, dpath, quantity=1):
+	@instruction
+	def switch_division_previous(self, dpath, quantity=1):
 		self.switch_division((dpath[0], dpath[1] - quantity))
 
-	@comethod('frame', 'switch/division/above')
-	def f_switch_view_above(self, stack, quantity=1):
+	@instruction
+	def switch_division_above(self, stack, quantity=1):
 		dstack = self.stacks[stack]
 		level = dstack.index(self.views[stack])
 
@@ -4374,8 +4380,8 @@ class Frame(Core):
 		if ci < len(dstack) and ci != level:
 			self.switch_level(stack, ci)
 
-	@comethod('frame', 'switch/division/below')
-	def f_switch_view_below(self, stack, quantity=1):
+	@instruction
+	def switch_division_below(self, stack, quantity=1):
 		dstack = self.stacks[stack]
 		level = dstack.index(self.views[stack])
 
@@ -4383,8 +4389,8 @@ class Frame(Core):
 		if ci >= 0 and ci != level:
 			self.switch_level(stack, ci)
 
-	@comethod('frame', 'close/division')
-	def f_close_view(self, session, stack, level, quantity=1):
+	@instruction
+	def close_division(self, session, stack, level, quantity=1):
 		dstack = self.stacks[stack]
 		divs = dstack[level:level+quantity]
 		del dstack[level:level+quantity]
@@ -4421,8 +4427,8 @@ class Frame(Core):
 		dstack.append(division)
 		return len(dstack) - 1
 
-	@comethod('frame', 'select/absolute')
-	def f_select_absolute(self, cellstatus):
+	@instruction
+	def select_absolute(self, cellstatus):
 		ay, ax = cellstatus
 		da, div, trf = self.target(ay, ax)
 
