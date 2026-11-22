@@ -96,7 +96,7 @@ class Resource(types.Core):
 		self.revisions.append((sequence.Segments(lines), delta.Log()))
 		return len(self.revisions) - 1
 
-	def switch_revision(self, revision):
+	def switch_active_revision(self, revision):
 		"""
 		# Update &elements and &modifications to those associated with &revision.
 
@@ -136,7 +136,7 @@ class Resource(types.Core):
 
 		# Active revision was in deleted range.
 		self.active = start - 1
-		return self.r_switch_revision(self.latest)
+		return self.switch_revision(self.latest)
 
 	def limit_revisions(self, count):
 		"""
@@ -153,8 +153,8 @@ class Resource(types.Core):
 			return n
 		return 0
 
-	@comethod('resource', 'discard/revision')
-	def r_discard_revision(self, quantity:int=1, *, offset:int=None) -> int:
+	@instruction
+	def discard_revision(self, quantity:int=1, *, offset:int=None) -> int:
 		"""
 		# Remove the revision from the resource.
 
@@ -180,15 +180,15 @@ class Resource(types.Core):
 
 		if offset == self.active:
 			# Change to last revision.
-			self.r_switch_revision(len(self.revisions)-1)
+			self.switch_revision(len(self.revisions)-1)
 		elif offset < self.active:
 			# Adjust index, no switch occurred.
 			self.active -= 1
 
 		return self.active
 
-	@comethod('resource', 'switch/revision')
-	def r_switch_revision(self, offset:int) -> int:
+	@instruction
+	def switch_revision(self, offset:int) -> int:
 		"""
 		# Change the active revision of the resource.
 
@@ -200,7 +200,7 @@ class Resource(types.Core):
 		# Index of the previously active revision.
 		"""
 
-		last = self.switch_revision(offset)
+		last = self.switch_active_revision(offset)
 
 		rv = self.modifications.snapshot()
 		for rf in self.views:
@@ -210,43 +210,43 @@ class Resource(types.Core):
 
 		return last
 
-	@comethod('resource', 'switch/revision/previous')
-	def r_switch_revision_previous(self, quantity=1):
+	@instruction
+	def switch_revision_previous(self, quantity=1):
 		"""
 		# Switch the revision to the one following the current &active.
 		"""
 
 		ri = max(0, self.active - quantity)
-		return self.r_switch_revision(ri) - ri
+		return self.switch_revision(ri) - ri
 
-	@comethod('resource', 'switch/revision/next')
-	def r_switch_revision_next(self, quantity=1):
+	@instruction
+	def switch_revision_next(self, quantity=1):
 		"""
 		# Switch the revision to the one preceding the current &active.
 		"""
 
 		ri = min(len(self.revisions) - 1, self.active + quantity)
-		return self.r_switch_revision(ri) - ri
+		return self.switch_revision(ri) - ri
 
-	@comethod('resource', 'switch/revision/first')
-	def r_switch_revision_first(self):
+	@instruction
+	def switch_revision_first(self):
 		"""
 		# Switch to the first revision in the list.
 		"""
 
-		return self.r_switch_revision(0)
+		return self.switch_revision(0)
 
-	@comethod('resource', 'switch/revision/last')
-	def r_switch_revision_last(self):
+	@instruction
+	def switch_revision_last(self):
 		"""
 		# Switch to the last revision in the list.
 		"""
 
 		ri = self.latest
-		return self.r_switch_revision(ri) - ri
+		return self.switch_revision(ri) - ri
 
-	@comethod('resource', 'fork/revision')
-	def r_fork_revision(self) -> int:
+	@instruction
+	def fork_revision(self) -> int:
 		"""
 		# Create a revision from the current image and switch to it.
 

@@ -3094,17 +3094,17 @@ class Division(Core):
 
 	@conceptual
 	def location_switch_previous(self, session, quantity=1):
-		if self.location.source.r_switch_revision_previous(quantity=quantity):
+		if self.location.source.switch_revision_previous(quantity=quantity):
 			self.load_location(session)
 
 	@conceptual
 	def location_switch_next(self, session, quantity=1):
-		if self.location.source.r_switch_revision_next(quantity=quantity):
+		if self.location.source.switch_revision_next(quantity=quantity):
 			self.load_location(session)
 
 	@conceptual
 	def location_switch_last(self, session):
-		if self.location.source.r_switch_revision_last():
+		if self.location.source.switch_revision_last():
 			self.load_location(session)
 
 	@comethod('resource', 'select')
@@ -3195,7 +3195,7 @@ class Division(Core):
 
 		# Don't log empty commands.
 		if emptied:
-			return src.r_switch_revision(src.latest)
+			return src.switch_revision(src.latest)
 		elif activated < src.latest:
 			# Copy past command forward.
 			src.revise(copy)
@@ -3224,7 +3224,7 @@ class Division(Core):
 				break
 
 		# Switch to new empty prompt inheriting the context of the activated command.
-		src.r_switch_revision(src.revise(empty))
+		src.switch_revision(src.revise(empty))
 		return activated
 
 	def prompt_update(self, system, path, command=(), space=chr(0x10fa01)):
@@ -3436,14 +3436,14 @@ class Division(Core):
 	def prompt_switch_revision_next(self, frame, quantity=1):
 		self.prompt_open(frame)
 		src = self.prompt.source
-		src.r_switch_revision_next(quantity)
+		src.switch_revision_next(quantity)
 		self.prompt.cursor_select_last_field()
 
 	@conceptual
 	def prompt_switch_revision_previous(self, frame, quantity=1):
 		self.prompt_open(frame)
 		src = self.prompt.source
-		src.r_switch_revision_previous(quantity)
+		src.switch_revision_previous(quantity)
 		self.prompt.cursor_select_last_field()
 
 	@conceptual
