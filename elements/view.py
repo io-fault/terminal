@@ -1813,40 +1813,6 @@ class Refraction(CellMatrix):
 		last = max(ph.cellcount() for ph in self.image.phrase)
 		return self.view_seek_cell_absolute(last - self.area.span)
 
-	# Redirections to content.
-
-	@comethod('content', 'view/seek/line/previous/few')
-	def co_seek_line_previous_few(self, content, quantity=1):
-		return content.view_seek_line_previous_few(quantity)
-
-	@comethod('content', 'view/seek/line/next/few')
-	def co_seek_line_next_few(self, content, quantity=1):
-		return content.view_seek_line_next_few(quantity)
-
-	@comethod('content', 'view/seek/line/first')
-	def co_seek_line_first(self, content):
-		return content.view_seek_line_first()
-
-	@comethod('content', 'view/seek/line/last')
-	def co_seek_line_last(self, content):
-		return content.view_seek_line_last()
-
-	@comethod('content', 'view/seek/cell/previous/few')
-	def co_seek_cell_previous_few(self, content, quantity=1):
-		return content.view_seek_cell_previous_few(quantity)
-
-	@comethod('content', 'view/seek/cell/next/few')
-	def co_seek_cell_next_few(self, content, quantity=1):
-		return content.view_seek_cell_next_few(quantity)
-
-	@comethod('content', 'view/seek/cell/first')
-	def co_seek_cell_next_few(self, content):
-		return content.view_seek_cell_first()
-
-	@comethod('content', 'view/seek/cell/last')
-	def co_seek_cell_last(self, content):
-		return content.view_seek_cell_last()
-
 	@conceptual
 	def view_seek_cell_absolute(self, quantity=1):
 		quantity -= 1
@@ -3612,6 +3578,40 @@ class Division(Core):
 	def prompt_prepare_pattern(self, frame, host):
 		cmd = ["cursor/seek/pattern", ""]
 		self.prompt_prepare_instruction(frame, cmd)
+
+	# Redirections to content.
+
+	@comethod('content', 'view/seek/line/previous/few')
+	def co_seek_line_previous_few(self, quantity=1):
+		return self.content.view_seek_line_previous_few(quantity)
+
+	@comethod('content', 'view/seek/line/next/few')
+	def co_seek_line_next_few(self, quantity=1):
+		return self.content.view_seek_line_next_few(quantity)
+
+	@comethod('content', 'view/seek/line/first')
+	def co_seek_line_first(self):
+		return self.content.view_seek_line_first()
+
+	@comethod('content', 'view/seek/line/last')
+	def co_seek_line_last(self):
+		return self.content.view_seek_line_last()
+
+	@comethod('content', 'view/seek/cell/previous/few')
+	def co_seek_cell_previous_few(self, quantity=1):
+		return self.content.view_seek_cell_previous_few(quantity)
+
+	@comethod('content', 'view/seek/cell/next/few')
+	def co_seek_cell_next_few(self, quantity=1):
+		return self.content.view_seek_cell_next_few(quantity)
+
+	@comethod('content', 'view/seek/cell/first')
+	def co_seek_cell_next_few(self):
+		return self.content.view_seek_cell_first()
+
+	@comethod('content', 'view/seek/cell/last')
+	def co_seek_cell_last(self):
+		return self.content.view_seek_cell_last()
 
 class Frame(Core):
 	"""
