@@ -3868,7 +3868,7 @@ class Frame(Core):
 
 		self.split_vertical(session, dpath[0], divisions=quantity)
 		self.layout_changed()
-		self.f_refresh()
+		self.refresh()
 
 	def split_horizontal(self, session, vertical, horizontal, divisions=1):
 		"""
@@ -3931,7 +3931,7 @@ class Frame(Core):
 
 		self.split_horizontal(session, *dpath, divisions=quantity)
 		self.layout_changed()
-		self.f_refresh()
+		self.refresh()
 
 	@comethod('frame', 'close/horizontal')
 	def f_close_horizontal(self, dpath):
@@ -3958,7 +3958,7 @@ class Frame(Core):
 
 		self.layout_changed()
 		self.refocus()
-		self.f_refresh()
+		self.refresh()
 
 	@comethod('frame', 'close/vertical')
 	def f_close_vertical(self, dpath):
@@ -3983,7 +3983,7 @@ class Frame(Core):
 
 		self.layout_changed()
 		self.refocus()
-		self.f_refresh()
+		self.refresh()
 
 	def resize_vertical_width(self, vertical, width):
 		"""
@@ -4041,7 +4041,7 @@ class Frame(Core):
 	def f_set_vertical_width_value(self, dpath, quantity=0):
 		self.resize_vertical_width(dpath[0], quantity)
 		self.layout_moved()
-		self.f_refresh()
+		self.refresh()
 
 	@comethod('frame', 'increase/vertical/width')
 	@comethod('frame', 'set/vertical/width/delta')
@@ -4090,7 +4090,7 @@ class Frame(Core):
 	def f_set_horizontal_height_value(self, dpath, quantity=0):
 		self.resize_horizontal_height(*dpath, quantity)
 		self.layout_moved()
-		self.f_refresh()
+		self.refresh()
 
 	@comethod('frame', 'increase/horizontal/height')
 	@comethod('frame', 'set/horizontal/height/delta')
@@ -4112,7 +4112,7 @@ class Frame(Core):
 		self.layout_fractions = [(vf, x[1]) for x in self.layout_fractions]
 
 		self.scale_divisions(self.area, force=True)
-		self.f_refresh()
+		self.refresh()
 
 	@comethod('frame', 'equalize/horizontal/height')
 	def f_equalize_horizontals(self, dpath):
@@ -4125,7 +4125,7 @@ class Frame(Core):
 		self.layout_fractions[v] = (vf, [1.0 / nd] * nd)
 
 		self.scale_divisions(self.area, force=True)
-		self.f_refresh()
+		self.refresh()
 
 	def restore(self, area, widths, heights):
 		"""
@@ -4146,8 +4146,8 @@ class Frame(Core):
 		for div in self.views:
 			self.deltas.extend(div.refresh())
 
-	@comethod('frame', 'refresh')
-	def f_refresh(self):
+	@instruction
+	def refresh(self):
 		"""
 		# Refresh the view images and borders of the divisions.
 		"""
@@ -4161,7 +4161,7 @@ class Frame(Core):
 		"""
 
 		self.scale_divisions(area)
-		self.f_refresh()
+		self.refresh()
 
 	def switch_division(self, dpath):
 		"""

@@ -783,7 +783,7 @@ class Session(Core):
 			f = self.frames[fi]
 			f.align_stacks(stacks, divcount, null)
 			f.attach_divisions((vi, di), levels, (smap(self.divide, stack) for stack in stacks))
-			f.f_refresh()
+			f.refresh()
 
 		self.device.update_frame_list(*[x.title or f"Frame {x.index+1}" for x in self.frames])
 
@@ -1212,11 +1212,11 @@ class Session(Core):
 		for frame in self.frames:
 			frame.resize(new)
 
-		self.focus.f_refresh()
+		self.focus.refresh()
 
 	@conceptual
 	def screen_refresh(self, frame):
-		frame.f_refresh()
+		frame.refresh()
 
 	@conceptual
 	def screen_create_frame(self):
@@ -1229,7 +1229,7 @@ class Session(Core):
 		stacks = [[self.divide(null)] for i in range(c)]
 		f.attach_divisions((0, 0), [0] * c, stacks)
 
-		f.f_refresh()
+		f.refresh()
 		self.reframe(fi)
 
 	@conceptual
@@ -1246,7 +1246,7 @@ class Session(Core):
 		]
 		f.attach_divisions((frame.vertical, frame.division), [0] * c, stack_replicas)
 
-		f.f_refresh()
+		f.refresh()
 		self.reframe(fi)
 
 	@conceptual
@@ -1523,7 +1523,7 @@ def main(inv:process.Invocation) -> process.Exit:
 		stacks = [[session.divide(wd@filepath)] for filepath in ['/dev/null']]
 		levels = [0] * len(stacks)
 		f.attach_divisions((0, 0), levels, stacks)
-		f.f_refresh()
+		f.refresh()
 		session.reframe(fi)
 		session.frames_restored = True
 
