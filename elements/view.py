@@ -3416,7 +3416,8 @@ class Division(Core):
 		else:
 			monitor.usage = (lambda x: None)
 
-		work = Work.allocate(monitor, session, self, target, lines, ilevel, trim)
+		ls = target.source.sole(coordinates[0])
+		work = Work.allocate(monitor, session, self, target, lines, ilevel, trim, ls)
 		lo, co = coordinates
 		work.cursor.lines.restore((lo, lo, lo+1))
 		work.cursor.codepoints.restore((co, co, co))

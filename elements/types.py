@@ -2487,6 +2487,7 @@ class Work(object):
 	source: Sequence[Line]
 	level: int = 0
 	trim: int = 0
+	original: Line = None
 	procedures: Sequence[Procedure] = _field(default_factory=list)
 	cursors: Sequence[object] = _field(default_factory=list)
 	executing: Mapping[int, object] = _field(default_factory=dict)

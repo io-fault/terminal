@@ -1332,7 +1332,12 @@ class Host(Context):
 				# This can race with Insertion under fork-exec cases where
 				# a background process continues writing to the pipe.
 				trim = workreference.trim
-				if trim:
+				ls = workreference.target.source.sole(workreference.cursor.lines.get())
+				same = 1 == len(set(
+					(l.ln_offset, l.ln_level, l.ln_content)
+					for l in (ls, workreference.original)
+				))
+				if trim and not same:
 					src = workreference.target.source
 					fl = workreference.cursor.lines.get()
 					for i in range(trim):
