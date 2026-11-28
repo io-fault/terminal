@@ -3409,32 +3409,8 @@ class Division(Core):
 
 		mtarget = target
 		if is_transcript:
-			tsrc.checkpoint()
-			# End of file cursor, but before the final line for margin scroll.
-			lo = tsrc.ln_count() - 1
-			li = tsrc.sole(lo)
-			if li.ln_level == 0 and li.ln_content[:-1].isdecimal() and li.ln_content[-1] == '.':
-				index = int(li.ln_content.strip('.'))
-				tsrc.delete_lines(lo, lo + 1)
-			else:
-				index = 1
-				tsrc.delete_lines(lo, lo + 1)
-
-			# Insert text frame.
-			n = tsrc.insert_lines(lo, [
-				Line(0, ln_level=0, ln_content=str(index) + ':'),
-				Line(0, ln_level=0, ln_content=""),
-			] + lines[1:] + [
-				Line(0, ln_level=0, ln_content=""),
-				Line(0, ln_level=0, ln_content=""),
-				Line(0, ln_level=0, ln_content=str(index + 1) + '.'),
-			])
-			tsrc.commit()
-
-			# Set monitor to be on the last line of the text frame.
-			monitor_line = lo + n - 3
-			coordinates = (lo + 1, 0)
-			ilevel = 1
+			ilevel, lo, monitor_line = target.source.prepare_transcript_record(lines)
+			coordinates = (lo, 0)
 		elif isinstance(target, Reflection):
 			monitor_line = 1
 			coordinates = (1, 0)

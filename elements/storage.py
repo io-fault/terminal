@@ -1133,6 +1133,36 @@ class Resource(types.Core):
 
 		system.store_resource(log, src)
 
+	def prepare_transcript_record(self, lines, level=0):
+		"""
+		# Look for a record index and create a new one in preparation for Work output.
+
+		# If no recored index is found at the end, begin counting from `1`.
+		"""
+
+		self.checkpoint()
+		# End of file cursor, but before the final line for margin scroll.
+		lo = self.ln_count() - 1
+		li = self.sole(lo)
+		if li.ln_level == level and li.ln_content[:-1].isdecimal() and li.ln_content[-1] == '.':
+			index = int(li.ln_content.strip('.'))
+			self.delete_lines(lo, lo + 1)
+		else:
+			index = 1
+			self.delete_lines(lo, lo + 1)
+
+		# Insert text frame.
+		n = self.insert_lines(lo, [
+			types.Line(0, ln_level=level, ln_content=str(index) + ':'),
+			types.Line(0, ln_level=level, ln_content=""),
+		] + lines[1:] + [
+			types.Line(0, ln_level=level, ln_content=""),
+			types.Line(0, ln_level=level, ln_content=""),
+			types.Line(0, ln_level=level, ln_content=str(index + 1) + '.'),
+		])
+		self.commit()
+
+		return level + 1, lo + 1, lo + n - 3
 
 @dataclass(slots=True, weakref_slot=True)
 class Pipe(object):
