@@ -1840,6 +1840,9 @@ class Expression(object):
 			if fields:
 				yield ('', fields)
 
+	def redirections(self):
+		return ()
+
 @tools.struct()
 class Redirection(Expression):
 	"""
@@ -1906,6 +1909,9 @@ class Instruction(Expression):
 
 	fields: Sequence[str]
 	redirects: Sequence[Redirection]
+
+	def redirections(self):
+		yield from self.redirects
 
 	def sole(self, *types):
 		return None
@@ -2173,6 +2179,10 @@ class Composition(Composite):
 
 	parts: Sequence[Instruction|Composite]
 
+	def redirections(self):
+		for p in self.parts:
+			yield from p.redirections()
+
 	def sole(self, *types):
 		if len(self.parts) > 1:
 			return None
@@ -2211,6 +2221,10 @@ class Procedure(Composite):
 
 	def empty(self):
 		return len(self.steps) == 0
+
+	def redirections(self):
+		for s in self.steps:
+			yield from s.redirections()
 
 	def sole(self, *types):
 		if len(self.steps) > 1:
@@ -2511,6 +2525,10 @@ class Work(object):
 		"""
 
 		return System.structure(self.source[0].ln_content)
+
+	def redirections(self):
+		for p in self.procedures:
+			yield from p.redirections()
 
 	def spawn(self, control, system, path, proc, fdmap=()) -> int:
 		"""
