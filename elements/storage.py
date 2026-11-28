@@ -4,6 +4,7 @@
 # &Resource implementation and supporting functionality.
 """
 from collections.abc import Sequence, Iterable, Mapping
+from dataclasses import dataclass
 import collections
 import itertools
 import weakref
@@ -1131,6 +1132,201 @@ class Resource(types.Core):
 			src.status = src.origin.ref_path.fs_status()
 
 		system.store_resource(log, src)
+
+
+@dataclass(slots=True, weakref_slot=True)
+class Pipe(object):
+	"""
+	# Cursor and Resource pair supporting a shared position for &.system.Insertion.
+
+	# Used by &.types.Work instances to cache redirects required by the instructions,
+	# and to properly sequence trim operations after work has completed.
+
+	# [ Elements ]
+	# /receiver/
+		# The &Resource that is being written into.
+	# /cursor/
+		# Where in &receiver that writes are to be placed.
+	# /level/
+		# The indentation level of the writes.
+	# /trim/
+		# The number of empty lines to remove from &receiver upon completion.
+	# /status/
+		# Counters holding `lines-inserted` and `writes` for reference by &compensate.
+	"""
+
+	from dataclasses import field as _field
+	from collections import Counter
+
+	receiver: Resource
+	cursor: types.Cursor = _field(default_factory=types.Cursor.allocate)
+	level: int = 0
+	trim: int = 0
+	status: Counter = _field(default_factory=Counter)
+
+	def __post_init__(self):
+		self.status['writes'] = 0
+		self.status['lines-inserted'] = 0
+		self.status['finished'] = 0
+		c = self.cursor
+		r = self.receiver
+		weakref.finalize(self, self.compensate, r, c, self.level, self.trim, self.status)
+
+	def connect(self, lines, spans):
+		"""
+		# Set the cursor's position and add it to the &receiver.
+		"""
+
+		self.cursor.lines.restore(lines)
+		self.cursor.codepoints.restore(spans)
+		self.receiver.cursors.add(self.cursor)
+		return self
+
+	@property
+	def closed(self):
+		"""
+		# Whether the pipe is connected to the resource.
+		"""
+		return self.cursor in self.receiver.cursors
+
+	def close(self):
+		"""
+		# Remove the cursor from the &receiver so that deltas
+		# no longer update the position.
+		"""
+		self.receiver.cursors.discard(self.cursor)
+		return self
+
+	def write(self, lineform, data, level=0):
+		"""
+		# Perform the insertion into the resource returning leading text
+		# to be carried into the next write.
+		"""
+
+		lo, co = self.cursor.coordinates()
+		level += self.level
+		if not data:
+			return data
+		l, c, r = self.receiver.splice_text(lineform, lo, co, data, ln_level=level)
+		self.status['lines-inserted'] += l - lo
+		self.status['writes'] += 1
+		return r
+
+	def finish(self, lineform, data, level=0):
+		"""
+		# Perform the insertion into the resource inserting
+		# any remaining text as raw codepoints.
+
+		# Used by &.system.Insertion to finish a transfer when
+		# a complete line terminator was not received.
+		"""
+
+		r = self.write(lineform, data, level)
+		if r:
+			# If the final insertion has a remainder, insert it as raw codepoints.
+			self.reciever.insert_characters(l, c, r)
+		self.status['finished'] += 1
+		return ''
+
+	def commit(self):
+		return self.receiver.commit()
+
+	def checkpoint(self):
+		self.receiver.modifications.checkpoint()
+		return self
+
+	@classmethod
+	def compensate(Class, receiver, cursor, level, trim, status):
+		"""
+		# Ensure trailing empty lines.
+		"""
+
+		if 'transcript-pid' in status:
+			lo = cursor.lines.get()
+			exitcode = status['transcript-exitcode']
+			pid = status['transcript-pid']
+			receiver.overwrite_empty(lo, types.Line(lo, 0, f"{exitcode} <- {pid}"))
+			receiver.commit()
+
+		if status['lines-inserted'] == 0:
+			# Avoid trimming pre-existing empty lines.
+			return 0
+
+		if trim < 0:
+			return Class.pad_empty(receiver, cursor, level, -trim)
+		else:
+			return Class.trim_empty(receiver, cursor, level, trim)
+
+	@staticmethod
+	def trim_empty(receiver, cursor, level, trim):
+		"""
+		# Remove any empty lines at the cursor's position.
+		"""
+
+		lo = min(cursor.lines.get(), receiver.ln_count() - 1)
+		try:
+			for i in range(trim):
+				receiver.trim_empty(lo)
+		except IndexError:
+			# Concurrently removed.
+			pass
+		else:
+			receiver.commit()
+
+		return -trim
+
+	@staticmethod
+	def pad_empty(receiver, cursor, level, pad):
+		"""
+		# Remove any empty lines at the cursor's position.
+		"""
+
+		lo = cursor.lines.get()
+		try:
+			receiver.insert_lines(lo, [Line(ln_level=level) for i in range(pad)])
+		except IndexError:
+			# Concurrently removed.
+			pass
+		else:
+			receiver.commit()
+
+		return pad
+
+	def truncate_before(self):
+		src = self.receiver
+		src.checkpoint()
+		lo = self.cursor.lines.get()
+		co = self.cursor.codepoints.get()
+		src.delete_codepoints(lo, 0, co)
+		src.delete_lines(0, lo)
+		src.commit()
+
+	def truncate_after(self):
+		src = self.receiver
+		src.checkpoint()
+		lo = self.cursor.lines.get()
+		co = self.cursor.codepoints.get()
+		src.delete_codepoints(lo, co, src.sole(lo).ln_length)
+		src.delete_lines(lo, src.ln_count())
+		src.commit()
+
+	def truncate_lines(self):
+		src = self.receiver
+		src.checkpoint()
+		start, lo, stop = self.cursor.lines.snapshot()
+		fl = src.sole(start)
+		Line = fl.__class__
+		src.insert_lines(stop, [Line(0, 0, '')])
+		src.delete_lines(start, stop)
+		src.commit()
+
+	def truncate_codepoints(self):
+		src = self.receiver
+		src.checkpoint()
+		lo = self.cursor.lines.get()
+		s = self.cursor.codepoints.slice()
+		src.delete_codepoints(lo, s.start, s.stop)
+		src.commit()
 
 class Directory(types.Core):
 	"""
