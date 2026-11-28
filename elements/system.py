@@ -1327,25 +1327,6 @@ class Host(Context):
 						exit_code = (yield self.execute(workreference, index, path, step, self.replicate(fdmap)))
 
 				skip = check(exit_code)
-			else:
-				# Trim at the edge of work, not on a per-Insertion basis.
-				# This can race with Insertion under fork-exec cases where
-				# a background process continues writing to the pipe.
-				trim = workreference.trim
-				ls = workreference.target.source.sole(workreference.cursor.lines.get())
-				same = 1 == len(set(
-					(l.ln_offset, l.ln_level, l.ln_content)
-					for l in (ls, workreference.original)
-				))
-				if trim and not same:
-					src = workreference.target.source
-					fl = workreference.cursor.lines.get()
-					for i in range(trim):
-						src.trim_empty(fl)
-					src.commit()
-					if src.ln_count() == 0:
-						src.ln_initialize()
-						src.commit()
 		finally:
 			del workreference
 			for x, _ in fdmap:
