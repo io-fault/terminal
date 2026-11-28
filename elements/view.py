@@ -2554,6 +2554,42 @@ class Refraction(CellMatrix):
 	# Used by WorkContext redirects to truncate targets
 	# when called for and identify insertion positions.
 
+	def pipe_codepoint_range(self, trim=1):
+		cstart, co, cstop = self.focus[1].snapshot()
+		p = storage.Pipe(self.source, level=0, trim=trim)
+		return p.connect((lo, lo, lo+1), (cstart, cstop, cstop))
+
+	def pipe_origin_range(self, trim=1):
+		p = storage.Pipe(self.source, level=0, trim=trim)
+		lo, co = self.coordinates()
+		return p.connect((0, lo, lo+1), (0, co, co+1))
+
+	def pipe_eof_range(self, trim=1):
+		src = self.source
+
+		p = storage.Pipe(self.source, level=0, trim=trim)
+		lo, co = self.coordinates()
+		return p.connect((lo+1, lo, src.ln_count()), (co, co, self.focus[1].snapshot()[-1]))
+
+	def pipe_line_range(self, trim=1):
+		src = self.source
+
+		start, stop = self.focus[0].snapshot()[::2]
+		slo = max(start, stop - 1)
+		il = src.sole(start).ln_level
+		end = src.sole(slo).ln_length
+		p = storage.Pipe(src, level=il, trim=trim)
+		return p.connect((start, slo, stop), (end, end, end+1))
+
+	def pipe_document(self, trim=1):
+		src = self.source
+
+		lc = src.ln_count()
+		fl = max(0, lc - 1)
+		eol = src.sole(fl).ln_length
+		p = storage.Pipe(src, level=0, trim=trim)
+		return p.connect((0, fl, lc), (0, eol, eol))
+
 	def origin_selection_snapshot(self):
 		# Empty span.
 		return []
