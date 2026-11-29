@@ -661,7 +661,6 @@ class IOManager(object):
 
 			if writecontext is not None:
 				# Trigger first buffer.
-				target = writecontext.target
 				writecontext.transferred(b'')
 				wl = self.schedule(workreference, writecontext, wi, wi)
 				cancels.append(wl)
@@ -670,7 +669,6 @@ class IOManager(object):
 				os.close(wi)
 
 			if readcontext is not None:
-				target = readcontext.target
 				rl = self.schedule(workreference, readcontext, ro, ro)
 				cancels.append(rl)
 			elif ro is not None:
@@ -1145,7 +1143,8 @@ class Host(Context):
 		# or from history inheritance and reconfigurations.
 
 		pwd = self.fs_root + path
-		ins = Insertion(workreference.pipes['target-cursor'], *self.codec.Decoder())
+		lf = workreference.target.forms.lf_lines
+		ins = Insertion(workreference.pipes['target-cursor'], *self.codec.Decoder(), lf)
 
 		# Build the invocations for the expressed instructions.
 		iv = []
