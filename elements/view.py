@@ -3407,38 +3407,29 @@ class Division(Core):
 			# process execution context
 			return exectx.evaluate(None, 0, path, proc)
 
+		ilevel = 0
 		mtarget = target
 		if is_transcript:
 			ilevel, lo, monitor_line = target.source.prepare_transcript_record(lines)
-			coordinates = (lo, 0)
 		elif isinstance(target, Reflection):
 			monitor_line = 1
-			coordinates = (1, 0)
-			ilevel = 0
 			mtarget = rl
 		else:
 			monitor_line = target.coordinates()[0]
-			coordinates = target.coordinates()
-			ilevel = 0
 
 		revision = pg.source.active
 		monitor = session.monitor(mtarget.source, monitor_line)
-		if hasattr(exectx, 'io'):
-			monitor.usage = exectx.io.usage_reader(limit=128)
-		else:
-			monitor.usage = (lambda x: None)
+		monitor.usage = exectx.io.usage_reader(limit=128)
 
-		ls = target.source.sole(coordinates[0])
-		work = Work.allocate(monitor, session, self, target, lines, ilevel, trim, ls)
-		lo, co = coordinates
-		work.cursor.lines.restore((lo, lo, lo+1))
-		work.cursor.codepoints.restore((co, co, co))
+		work = Work.allocate(monitor, session, self, target, lines)
+		if is_transcript:
+			p = storage.Pipe(target.source, level=ilevel, trim=0)
+			work.pipes['target-cursor'] = p.connect((lo, lo, lo+1), (0, 0, 1))
 
 		monitor.install()
 		if isinstance(target, Reflection):
 			target.connect(self, session.transcript, exectx, work, path, proc)
 		else:
-			tsrc.cursors.add(work.cursor)
 			work.spawn(self, exectx, path, proc)
 
 		session.monitor_status()

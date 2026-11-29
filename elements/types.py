@@ -1855,6 +1855,18 @@ class Redirection(Expression):
 	port: int|None
 	operand: str
 
+	type_names = {
+		'*': 'document',
+		'-': 'codepoint-range',
+		'|': 'line-range',
+		'=': 'line-range',
+		'+': 'target-cursor',
+	}
+
+	@property
+	def pipe_type(self):
+		return self.type_names.get(self.operator.strip('^>'), '')
+
 	def suffix(self, string):
 		"""
 		# Reconstruct with &string suffixed on &operand.
@@ -2499,14 +2511,11 @@ class Work(object):
 	control: object
 	target: object
 	source: Sequence[Line]
-	level: int = 0
-	trim: int = 0
-	original: Line = None
 	procedures: Sequence[Procedure] = _field(default_factory=list)
 	cursors: Sequence[object] = _field(default_factory=list)
 	executing: Mapping[int, object] = _field(default_factory=dict)
 	log: Sequence[tuple[int, int]] = _field(default_factory=list)
-	cursor: Cursor = _field(default_factory=Cursor.allocate)
+	pipes: dict = _field(default_factory=dict)
 	exits: Sequence[Callable] = _field(default_factory=list)
 
 	from os import kill as ProcessSignal
@@ -2515,8 +2524,8 @@ class Work(object):
 	__hash__ = object.__hash__
 
 	@classmethod
-	def allocate(Class, monitor, session, control, relation, lines, *args):
-		return Class(monitor, weakref.proxy(session), weakref.proxy(control), weakref.proxy(relation), lines, *args)
+	def allocate(Class, monitor, session, control, relation, lines, *args, **kw):
+		return Class(monitor, weakref.proxy(session), weakref.proxy(control), weakref.proxy(relation), lines, *args, **kw)
 
 	@property
 	def system(self):
@@ -2525,6 +2534,18 @@ class Work(object):
 		"""
 
 		return System.structure(self.source[0].ln_content)
+
+	def pipe(self, ptype):
+		if ptype == 'codepoint-range':
+			return self.target.pipe_codepoint_range()
+		elif ptype == 'target-cursor':
+			return self.target.pipe_origin_range()
+		elif ptype == 'line-range':
+			return self.target.pipe_line_range()
+		elif ptype == 'document':
+			return self.target.pipe_document()
+		else:
+			raise ValueError('unrecognized pipe type')
 
 	def redirections(self):
 		for p in self.procedures:
@@ -2547,6 +2568,19 @@ class Work(object):
 		cursor = system.evaluate(weakref.proxy(self), index, path, proc, copy)
 		self.procedures.append(proc)
 		self.cursors.append(cursor)
+
+		# Initialize default cursor pipe if not already provided.
+		if 'target-cursor' not in self.pipes:
+			self.pipes['target-cursor'] = self.pipe('target-cursor')
+
+		for r in self.redirections():
+			pt = r.pipe_type
+			if not pt:
+				continue
+
+			if pt not in self.pipes:
+				self.pipes[pt] = self.pipe(pt)
+
 		control.work_dispatched(self)
 		self.proceed(index, None, None, system.io.Clock(), system.io.zero_usage)
 
@@ -2558,15 +2592,6 @@ class Work(object):
 		"""
 
 		return tools.partial(self.spawn, system, path, proc), path, ()
-
-	def note_exit(self, pid, exitcode):
-		src = self.target.source
-		if src.origin.ref_type != 'transcript':
-			return
-
-		lo = self.cursor.lines.get()
-		src.overwrite_empty(lo, Line(lo, 0, f"{exitcode} <- {pid}"))
-		src.commit()
 
 	def proceed(self, index, pid, exitcode, time, usage):
 		"""
@@ -2585,7 +2610,10 @@ class Work(object):
 			# End of procedure.
 			self.cursors[index] = None
 			if self.cursors.count(None) == len(self.cursors):
-				self.note_exit(pid, exitcode)
+				if self.target.source.origin.ref_type == 'transcript':
+					st = self.pipes['target-cursor'].status
+					st['transcript-pid'] = pid
+					st['transcript-exitcode'] = exitcode
 				self.control.work_completed(self)
 			pid_new = None
 		else:
