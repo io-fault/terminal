@@ -69,6 +69,12 @@ wedges = {
 	'right': '>',
 }
 
+carets = {
+	'up': '⌃',
+	'down': '⌄',
+	'combining': '\u2038',
+}
+
 marks = {
 	'x': '✗',
 	'check': '✓',
