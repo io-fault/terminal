@@ -3425,6 +3425,7 @@ class Division(Core):
 		if is_transcript:
 			p = storage.Pipe(target.source, level=ilevel, trim=0)
 			work.pipes['target-cursor'] = p.connect((lo, lo, lo+1), (0, 0, 1))
+		self.work_dispatched(work)
 
 		monitor.install()
 		if isinstance(target, Reflection):

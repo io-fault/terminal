@@ -2581,7 +2581,6 @@ class Work(object):
 			if pt not in self.pipes:
 				self.pipes[pt] = self.pipe(pt)
 
-		control.work_dispatched(self)
 		self.proceed(index, None, None, system.io.Clock(), system.io.zero_usage)
 
 		return index
