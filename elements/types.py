@@ -2283,7 +2283,7 @@ class Monitor(object):
 	line: int
 	image: Sequence[tuple] = _field(default_factory=list)
 	start: int = 0
-	cursor: object = None
+	cursor: Cursor = _field(default_factory=Cursor.allocate)
 
 	from fault.status.io import Procedure, Work, Advisory, Resource
 	usage: Callable = None
@@ -2353,8 +2353,12 @@ class Monitor(object):
 		self.source.lines_changed(self.line)
 
 	def install(self):
-		ls = self.source.sole(self.line).ln_length
-		self.cursor = Cursor.allocate(self.line, 0, ls, 0)
+		self.cursor.lines.restore((self.line, self.line, self.line+1))
+		try:
+			ls = self.source.sole(self.line).ln_length
+		except IndexError:
+			ls = 0
+		self.cursor.codepoints.restore((0, ls, 0))
 		self.source.cursors.add(self.cursor)
 		self.source.attach_line_monitor(self.line, self.identity)
 
