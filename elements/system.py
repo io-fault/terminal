@@ -28,6 +28,7 @@ from .types import Core, System, Line, Reference, Cursor
 from .types import Procedure, Composition, Instruction
 from .types import Cell, Area, Screen
 from .view import Refraction, Reflection
+from .storage import Pipe
 
 def joinlines(decoder, linesep='\n', character=''):
 	# Used in conjunction with an incremental decoder to collapse line ends.
@@ -296,32 +297,32 @@ class Insertion(IO):
 	# IO state managing asynchronous reads into resource writes.
 	"""
 
-	target: Refraction
-	cursor: Cursor
-	leading: str
-	trim: int
+	pipe: Pipe
+	# Decoding state.
 	state: Callable
 	finish: Callable
-
+	lineform: object
+	# Lineform state.
 	level: int = 0
+	leading: str = ''
+
 	read_size: int = 1000 * 5
 	system_operation = os.read
 	event_type = Event.io_receive
 
 	@classmethod
-	def establish(Class, work, system, lo, co, level=0, target=None, trim=1):
+	def establish(Class, work, system, pipe, level=0, lineform=None):
 		"""
 		# Construct an &Insertion instance for receiving text from a new pipe.
 		"""
 
 		i = l = None
-		rf = target if target is not None else work.target
 		try:
-			i = Class(rf, Cursor.allocate(), '', trim, *system.codec.Decoder(), level=level)
-			i.level = work.level
-			i.cursor.lines.restore((lo, lo, lo))
-			i.cursor.codepoints.restore((co, co, co))
-			rf.source.cursors.add(i.cursor)
+			i = Class(pipe,
+				*system.codec.Decoder(),
+				lineform or pipe.receiver.forms.lf_lines,
+				level = level
+			)
 
 			with system.read_pipe() as (rfd, wfd):
 				l = system.io.schedule(work, i, rfd, rfd)
@@ -335,39 +336,14 @@ class Insertion(IO):
 			raise
 
 	def execute(self, transfer):
-		"""
-		# Perform the insertion into the resource.
-		"""
-
-		lines_txt = self.state(transfer)
-		if not lines_txt:
-			return
-
-		rf = self.target
-		src = rf.source
-		flines = src.forms.lf_lines
-
-		lc = self.cursor.coordinates()
-		l, c, self.leading = src.splice_text(flines, *lc, self.leading + lines_txt, ln_level=self.level)
-		src.commit()
+		data = self.leading + self.state(transfer)
+		self.leading = self.pipe.write(self.lineform, data, self.level)
+		self.pipe.commit()
 
 	def final(self, ignored=None):
-		src = self.target.source
-
-		flines = src.forms.lf_lines
-		ftxt = self.leading + self.finish()
-		if ftxt:
-			lc = self.cursor.coordinates()
-			l, c, self.leading = src.splice_text(flines, *lc, ftxt, ln_level=self.level)
-			src.commit()
-
-		fl = self.cursor.lines.get()
-		if self.trim:
-			for i in range(self.trim):
-				src.trim_empty(fl)
-			src.commit()
-
-		src.modifications.checkpoint()
+		data = self.leading + self.finish()
+		self.leading = self.pipe.finish(self.lineform, data, self.level)
+		self.pipe.commit()
 
 	def interrupt(self):
 		# Force a zero read to cause &transition to cancel and finalize.
@@ -648,7 +624,7 @@ class IOManager(object):
 		# The link of the scheduled exit event.
 		"""
 
-		if pid is not None:
+		if pid is not None and pid > 0:
 			ur = self.usage_reader(pid=pid)
 			sio = Completion(pid, self.Clock, ur)
 			return self.schedule(workreference, sio, pid)
@@ -685,7 +661,6 @@ class IOManager(object):
 
 			if writecontext is not None:
 				# Trigger first buffer.
-				target = writecontext.target
 				writecontext.transferred(b'')
 				wl = self.schedule(workreference, writecontext, wi, wi)
 				cancels.append(wl)
@@ -694,7 +669,6 @@ class IOManager(object):
 				os.close(wi)
 
 			if readcontext is not None:
-				target = readcontext.target
 				rl = self.schedule(workreference, readcontext, ro, ro)
 				cancels.append(rl)
 			elif ro is not None:
@@ -1168,11 +1142,9 @@ class Host(Context):
 		# &path is the local pwd. Prompts inherit PWD from origin's system,
 		# or from history inheritance and reconfigurations.
 
-		rf = workreference.target
-		c = workreference.cursor
-		il = workreference.level
 		pwd = self.fs_root + path
-		ins = Insertion(rf, c, '', 0, *self.codec.Decoder(), level=il)
+		lf = workreference.target.forms.lf_lines
+		ins = Insertion(workreference.pipes['target-cursor'], *self.codec.Decoder(), lf)
 
 		# Build the invocations for the expressed instructions.
 		iv = []
@@ -1203,10 +1175,8 @@ class Host(Context):
 			rx = None
 			tx = None
 		else:
-			c = workreference.cursor
-			rf = workreference.target
-			il = workreference.level
-			rx = Insertion(rf, c, '', 0, *self.codec.Decoder(), level=il)
+			lf = workreference.target.forms.lf_lines
+			rx = Insertion(workreference.pipes['target-cursor'], *self.codec.Decoder(), lf)
 			tx = transmission
 
 		xp = self.prepare(workreference, self.fs_root + path, ixn)
@@ -1327,25 +1297,6 @@ class Host(Context):
 						exit_code = (yield self.execute(workreference, index, path, step, self.replicate(fdmap)))
 
 				skip = check(exit_code)
-			else:
-				# Trim at the edge of work, not on a per-Insertion basis.
-				# This can race with Insertion under fork-exec cases where
-				# a background process continues writing to the pipe.
-				trim = workreference.trim
-				ls = workreference.target.source.sole(workreference.cursor.lines.get())
-				same = 1 == len(set(
-					(l.ln_offset, l.ln_level, l.ln_content)
-					for l in (ls, workreference.original)
-				))
-				if trim and not same:
-					src = workreference.target.source
-					fl = workreference.cursor.lines.get()
-					for i in range(trim):
-						src.trim_empty(fl)
-					src.commit()
-					if src.ln_count() == 0:
-						src.ln_initialize()
-						src.commit()
 		finally:
 			del workreference
 			for x, _ in fdmap:
@@ -1418,15 +1369,14 @@ class Host(Context):
 
 		return Transmission.establish(workreference, self, lines)
 
-	def receive(self, workreference, lo, co, level=0, trim=None):
+	def receive(self, workreference, pipe='target-cursor', level=0):
 		"""
 		# Receive text from the host into &rf at line &lo and codepoint &co.
 
 		# A pipe is allocated to facilitate the transfer.
 		"""
 
-		t = trim if trim is not None else workreference.trim
-		return Insertion.establish(workreference, self, lo, co, level=level, trim=t)
+		return Insertion.establish(workreference, self, workreference.pipes[pipe], level=level)
 
 	def redirect(self, workreference, redirection, path):
 		"""
@@ -1475,43 +1425,49 @@ class Host(Context):
 
 	@comethod('redirection', '>+')
 	def replace_cursor_line(self, work, operand, path):
-		return self.receive(work, *work.target.replace_origin_selection())
+		work.pipes['target-cursor'].truncate_before()
+		return self.receive(work, 'target-cursor')
 
 	@comethod('redirection', '>-')
 	def replace_characters(self, work, operand, path):
-		return self.receive(work, *work.target.replace_character_selection())
+		work.pipes['codepoint-range'].truncate_codepoints()
+		return self.receive(work, 'codepoint-range')
 
 	@comethod('redirection', '>|')
 	def replace_lines(self, work, operand, path):
-		return self.receive(work, *work.target.replace_line_selection())
+		p = work.pipes['line-range']
+		p.truncate_lines()
+		return self.receive(work, 'line-range', level=-p.level)
 
 	@comethod('redirection', '>=')
 	def extend_leveled_lines(self, work, operand, path):
-		return self.receive(work, *work.target.replace_line_selection_relative())
+		work.pipes['line-range'].truncate_lines()
+		return self.receive(work, 'line-range')
 
 	@comethod('redirection', '>*')
 	def replace_document(self, work, operand, path):
-		return self.receive(work, *work.target.replace_document())
+		work.pipes['document'].truncate_lines()
+		return self.receive(work, 'document')
 
 	@comethod('redirection', '>>+')
 	def extend_cursor(self, work, operand, path):
-		return self.receive(work, *work.target.coordinates())
+		return self.receive(work, 'target-cursor')
 
 	@comethod('redirection', '>>-')
 	def replace_characters(self, work, operand, path):
-		return self.receive(work, *work.target.extend_character_selection())
+		return self.receive(work, 'codepoint-range')
 
 	@comethod('redirection', '>>|')
 	def extend_lines(self, work, operand, path):
-		return self.receive(work, *work.target.extend_line_selection())
+		return self.receive(work, 'line-range')
 
 	@comethod('redirection', '>>=')
 	def extend_leveled_lines(self, work, operand, path):
-		return self.receive(work, *work.target.extend_line_selection_relative())
+		return self.receive(work, 'line-range')
 
 	@comethod('redirection', '>>*')
 	def extend_document(self, work, operand, path):
-		return self.receive(work, *work.target.extend_document())
+		return self.receive(work, 'document')
 
 	def store_resource(self, log, source, view):
 		lf = source.forms

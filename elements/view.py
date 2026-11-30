@@ -2554,6 +2554,42 @@ class Refraction(CellMatrix):
 	# Used by WorkContext redirects to truncate targets
 	# when called for and identify insertion positions.
 
+	def pipe_codepoint_range(self, trim=1):
+		cstart, co, cstop = self.focus[1].snapshot()
+		p = storage.Pipe(self.source, level=0, trim=trim)
+		return p.connect((lo, lo, lo+1), (cstart, cstop, cstop))
+
+	def pipe_origin_range(self, trim=1):
+		p = storage.Pipe(self.source, level=0, trim=trim)
+		lo, co = self.coordinates()
+		return p.connect((0, lo, lo+1), (0, co, co+1))
+
+	def pipe_eof_range(self, trim=1):
+		src = self.source
+
+		p = storage.Pipe(self.source, level=0, trim=trim)
+		lo, co = self.coordinates()
+		return p.connect((lo+1, lo, src.ln_count()), (co, co, self.focus[1].snapshot()[-1]))
+
+	def pipe_line_range(self, trim=1):
+		src = self.source
+
+		start, stop = self.focus[0].snapshot()[::2]
+		slo = max(start, stop - 1)
+		il = src.sole(start).ln_level
+		end = src.sole(slo).ln_length
+		p = storage.Pipe(src, level=il, trim=trim)
+		return p.connect((start, slo, stop), (end, end, end+1))
+
+	def pipe_document(self, trim=1):
+		src = self.source
+
+		lc = src.ln_count()
+		fl = max(0, lc - 1)
+		eol = src.sole(fl).ln_length
+		p = storage.Pipe(src, level=0, trim=trim)
+		return p.connect((0, fl, lc), (0, eol, eol))
+
 	def origin_selection_snapshot(self):
 		# Empty span.
 		return []
@@ -3371,62 +3407,30 @@ class Division(Core):
 			# process execution context
 			return exectx.evaluate(None, 0, path, proc)
 
+		ilevel = 0
 		mtarget = target
 		if is_transcript:
-			tsrc.checkpoint()
-			# End of file cursor, but before the final line for margin scroll.
-			lo = tsrc.ln_count() - 1
-			li = tsrc.sole(lo)
-			if li.ln_level == 0 and li.ln_content[:-1].isdecimal() and li.ln_content[-1] == '.':
-				index = int(li.ln_content.strip('.'))
-				tsrc.delete_lines(lo, lo + 1)
-			else:
-				index = 1
-				tsrc.delete_lines(lo, lo + 1)
-
-			# Insert text frame.
-			n = tsrc.insert_lines(lo, [
-				Line(0, ln_level=0, ln_content=str(index) + ':'),
-				Line(0, ln_level=0, ln_content=""),
-			] + lines[1:] + [
-				Line(0, ln_level=0, ln_content=""),
-				Line(0, ln_level=0, ln_content=""),
-				Line(0, ln_level=0, ln_content=str(index + 1) + '.'),
-			])
-			tsrc.commit()
-
-			# Set monitor to be on the last line of the text frame.
-			monitor_line = lo + n - 3
-			coordinates = (lo + 1, 0)
-			ilevel = 1
+			ilevel, lo, monitor_line = target.source.prepare_transcript_record(lines)
 		elif isinstance(target, Reflection):
 			monitor_line = 1
-			coordinates = (1, 0)
-			ilevel = 0
 			mtarget = rl
 		else:
 			monitor_line = target.coordinates()[0]
-			coordinates = target.coordinates()
-			ilevel = 0
 
 		revision = pg.source.active
 		monitor = session.monitor(mtarget.source, monitor_line)
-		if hasattr(exectx, 'io'):
-			monitor.usage = exectx.io.usage_reader(limit=128)
-		else:
-			monitor.usage = (lambda x: None)
+		monitor.usage = exectx.io.usage_reader(limit=128)
 
-		ls = target.source.sole(coordinates[0])
-		work = Work.allocate(monitor, session, self, target, lines, ilevel, trim, ls)
-		lo, co = coordinates
-		work.cursor.lines.restore((lo, lo, lo+1))
-		work.cursor.codepoints.restore((co, co, co))
+		work = Work.allocate(monitor, session, self, target, lines)
+		if is_transcript:
+			p = storage.Pipe(target.source, level=ilevel, trim=0)
+			work.pipes['target-cursor'] = p.connect((lo, lo, lo+1), (0, 0, 1))
+		self.work_dispatched(work)
 
 		monitor.install()
 		if isinstance(target, Reflection):
 			target.connect(self, session.transcript, exectx, work, path, proc)
 		else:
-			tsrc.cursors.add(work.cursor)
 			work.spawn(self, exectx, path, proc)
 
 		session.monitor_status()
