@@ -2615,6 +2615,7 @@ class Work(object):
 					st = self.pipes['target-cursor'].status
 					st['transcript-pid'] = pid
 					st['transcript-exitcode'] = exitcode
+				self.pipes.clear()
 				self.control.work_completed(self)
 			pid_new = None
 		else:
