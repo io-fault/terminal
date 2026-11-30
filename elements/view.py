@@ -3403,10 +3403,6 @@ class Division(Core):
 					self.pg_change_context_path(src, lines[0].ln_content, exectx, path, rpath)
 				return None
 
-		if not exectx.dispatching:
-			# process execution context
-			return exectx.evaluate(None, 0, path, proc)
-
 		ilevel = 0
 		mtarget = target
 		if is_transcript:

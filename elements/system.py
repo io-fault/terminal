@@ -829,7 +829,6 @@ class Context(Core):
 	"""
 
 	identity: System
-	dispatching: bool
 
 	def reference(self, path, type=None):
 		"""
@@ -882,8 +881,6 @@ class Host(Context):
 	builtins: Mapping[str, object] = Field(default_factory=dict, repr=False)
 	index: Mapping[str, list[files.Path]] = Field(default_factory=dict, repr=False)
 	tools: Mapping[str, list[files.Path]] = Field(default_factory=dict)
-
-	dispatching: bool = True
 
 	# Defaults are failsafes presuming a POSIX environment.
 	# &store_resource and &load_resource currently depend on this.
