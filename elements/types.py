@@ -2583,7 +2583,9 @@ class Work(object):
 
 		self.proceed(index, None, None, system.io.Clock(), system.io.zero_usage)
 
-		return index
+		# Passed to &.system.IOManager.process when compositions are led
+		# with a Procedure.
+		return -index
 
 	def prepare(self, system, path, proc):
 		"""

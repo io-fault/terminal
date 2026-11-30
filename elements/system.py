@@ -624,7 +624,7 @@ class IOManager(object):
 		# The link of the scheduled exit event.
 		"""
 
-		if pid is not None:
+		if pid is not None and pid > 0:
 			ur = self.usage_reader(pid=pid)
 			sio = Completion(pid, self.Clock, ur)
 			return self.schedule(workreference, sio, pid)
