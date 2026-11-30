@@ -2592,7 +2592,7 @@ class Work(object):
 		# Extend the set of dispatched procedures.
 		"""
 
-		return tools.partial(self.spawn, system, path, proc), path, ()
+		return tools.partial(self.spawn, self.control, system, path, proc), path, ()
 
 	def proceed(self, index, pid, exitcode, time, usage):
 		"""
