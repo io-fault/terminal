@@ -3021,6 +3021,16 @@ class Division(Core):
 		self.focus.keyboard.set('control')
 		self.location.refresh(0)
 
+	def prompt_initialize(self, system, ref:Reference):
+		exists = ref.ref_path.fs_type() != 'void'
+		pwd = ref.ref_context
+		pwdstr = pwd.fs_path_string()
+		command = [
+			system.tool("cat").fs_path_string(),
+			ref.ref_path.fs_path_string()[len(pwdstr if pwdstr != '/' else '')+1:],
+		]
+		self.prompt_update(system.identity, pwdstr, command)
+
 	def load_resource(self, session, system):
 		rf = self.content
 		pg = self.prompt
@@ -3032,14 +3042,7 @@ class Division(Core):
 
 		# Dispatch cat writing into line storage.
 		ref = rf.source.origin
-		exists = ref.ref_path.fs_type() != 'void'
-		pwd = ref.ref_context
-		pwdstr = pwd.fs_path_string()
-		command = [
-			system.tool("cat").fs_path_string(),
-			ref.ref_path.fs_path_string()[len(pwdstr if pwdstr != '/' else '')+1:],
-		]
-		self.prompt_update(system.identity, pwdstr, command)
+		self.prompt_initialize(system, rf.source.origin)
 		work = self.execute_prompt(session)
 		self.prompt_log_command()
 

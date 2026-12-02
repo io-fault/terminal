@@ -621,6 +621,10 @@ class Session(Core):
 		div.location_update(dc.source.origin)
 		if load:
 			div.load_resource(self, system or self.host)
+		else:
+			# Initialize the first record matching the load command.
+			div.prompt_initialize(system or self.host, dc.source.origin)
+			div.prompt_log_command()
 
 		if dc.reporting(self.prompting):
 			pg.control_mode = 'insert'
