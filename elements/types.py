@@ -1066,6 +1066,16 @@ class Reference(object):
 
 		return (self.ref_system, self.ref_path)
 
+	def same(self, operand):
+		"""
+		# Whether the &operand selects the same resource disregarding type and structure.
+		"""
+		if operand.ref_system != self.ref_system:
+			return False
+		if operand.ref_identity != self.ref_identity:
+			return False
+		return True
+
 	def i_format(self):
 		"""
 		# Type qualified fields used to construct a string representing the reference.

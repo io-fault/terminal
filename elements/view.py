@@ -2977,7 +2977,7 @@ class Division(Core):
 		frame.refocus()
 
 	@conceptual
-	def location_execute_operation(self, session):
+	def location_execute_operation(self, session, frame, stack):
 		# Copy the current effective location. (source.origin)
 		rl_syntax = self.location.forms.lf_fields.separation
 		previous = self.content.source.origin
@@ -2987,6 +2987,17 @@ class Division(Core):
 		src = self.location.source
 		rl_copy = list(src.elements)
 		rl_selection = rl_syntax.location_path()
+
+		# Switch to another level if the selection matches one.
+		existing_level = frame.find_level_reference(stack, rl_syntax.reference())
+		if existing_level is not None:
+			self.focus = self.content
+			self.focus.keyboard.set('control')
+			frame.switch_level(stack, existing_level)
+
+			# Level is being switched, so revert edit.
+			src.modifications.revert(src.elements)
+			return
 
 		# Restore the location without triggering refresh.
 		src.modifications.commit()
@@ -4220,6 +4231,18 @@ class Frame(Core):
 					)
 				)
 			)
+
+	def find_level_reference(self, stack, ref:Reference):
+		"""
+		# Identify the level in &stack with a selection that matches what is
+		# referred to in &ref.
+		"""
+
+		for i, d in enumerate(self.stacks[stack]):
+			if ref.same(d.content.source.origin):
+				return i
+
+		return None
 
 	def render_images(self):
 		"""
