@@ -332,7 +332,6 @@ class Refraction(CellMatrix):
 
 	source: storage.Resource
 
-	system: System = None
 	image: Image = Field(default_factory=Image)
 	annotation: Optional[Annotation] = None
 	focus: Sequence[object] = Field(default_factory=(lambda: (Position(), Position())))
@@ -346,7 +345,6 @@ class Refraction(CellMatrix):
 	addressing: tuple = None
 
 	def __post_init__(self):
-		self.system = self.source.origin.ref_system # Default execution context.
 		if self.forms is None:
 			self.forms = self.source.forms
 		self.source.views.add(self)
@@ -3063,7 +3061,7 @@ class Division(Core):
 			rf.cursor_seek_absolute(-1)
 			rf.cursor_seek_character_last()
 			rf.view_seek_line_last()
-		self.prompt_update(rf.system, rf.source.origin.ref_context)
+		self.prompt_update(rf.source.origin.ref_system, rf.source.origin.ref_context)
 		self.prompt_open(frame, dpath)
 
 	def switch_content(self, rf):
@@ -3784,7 +3782,7 @@ class Frame(Core):
 				rf.cursor_seek_absolute(-1)
 				rf.cursor_seek_character_last()
 				rf.view_seek_line_last()
-			div.prompt_update(rf.system, rf.source.origin.ref_context)
+			div.prompt_update(rf.source.origin.ref_system, rf.source.origin.ref_context)
 			div.prompt_open(self, dpath)
 
 		div.location_update(rf.source.origin)
