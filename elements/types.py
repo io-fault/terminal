@@ -2673,7 +2673,11 @@ class Work(object):
 		# so force close the generators here.
 		for c in self.cursors:
 			if c is not None:
-				c.close()
+				try:
+					c.close()
+				except ValueError:
+					# Likely self.
+					pass
 
 		# Let the later completions finish the status and zero cursors.
 		self.signal(self.SIGINT if negotiable else self.SIGKILL)
